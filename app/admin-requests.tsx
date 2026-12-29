@@ -1,31 +1,40 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  View, Text, FlatList, StyleSheet, Image, TouchableOpacity, 
-  Modal, Alert, SafeAreaView, ActivityIndicator, StatusBar 
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  Image,
+  TouchableOpacity,
+  Modal,
+  Alert,
+  ActivityIndicator,
+  StatusBar,
+  ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { supabase } from "../app/lib/superbase"; 
 import { useRouter } from 'expo-router';
+import { supabase } from './lib/superbase';
 
 export default function AdminRequestsScreen() {
   const router = useRouter();
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedRequest, setSelectedRequest] = useState<any>(null); // মডালে দেখানোর জন্য
+  const [selectedRequest, setSelectedRequest] = useState<any>(null);
   const [modalVisible, setModalVisible] = useState(false);
 
-  // ১. পেন্ডিং রিকোয়েস্টগুলো ফেচ করা
   const fetchRequests = async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from('verification_requests')
       .select('*')
-      .eq('status', 'pending') // শুধুমাত্র পেন্ডিং গুলো দেখাবে
+      .eq('status', 'pending')
       .order('created_at', { ascending: false });
 
     if (error) {
-      Alert.alert("Error", "Failed to fetch requests");
-      console.log(error);
+      Alert.alert('Error', 'Failed to fetch requests.');
+      console.error(error);
     } else {
       setRequests(data || []);
     }
@@ -36,26 +45,29 @@ export default function AdminRequestsScreen() {
     fetchRequests();
   }, []);
 
-  // ২. স্ট্যাটাস আপডেট ফাংশন (Approve/Reject)
-  const updateStatus = async (id: number, newStatus: 'approved' | 'rejected') => {
+  const updateStatus = async (id: number, userId: string, newStatus: 'approved' | 'rejected') => {
     const { error } = await supabase
       .from('verification_requests')
       .update({ status: newStatus })
       .eq('id', id);
 
     if (error) {
-      Alert.alert("Error", "Could not update status");
-    } else {
-      Alert.alert("Success", `Request ${newStatus}!`);
-      setModalVisible(false);
-      fetchRequests(); // লিস্ট রিফ্রেশ করা
+      Alert.alert('Error', 'Could not update status.');
+      return;
     }
+
+    if (newStatus === 'approved' && userId) {
+      await supabase.from('users').update({ is_verified: true }).eq('id', userId);
+    }
+
+    Alert.alert('Success', `Request ${newStatus}!`);
+    setModalVisible(false);
+    fetchRequests();
   };
 
-  // ৩. রিকোয়েস্ট কার্ড ডিজাইন
   const renderItem = ({ item }: any) => (
-    <TouchableOpacity 
-      style={styles.card} 
+    <TouchableOpacity
+      style={styles.card}
       onPress={() => {
         setSelectedRequest(item);
         setModalVisible(true);
@@ -63,7 +75,9 @@ export default function AdminRequestsScreen() {
     >
       <View style={styles.row}>
         <View>
-          <Text style={styles.userIdText}>User ID: {item.user_id.slice(0, 8)}...</Text>
+          <Text style={styles.userIdText}>
+            User ID: {String(item.user_id ?? '').slice(0, 8)}...
+          </Text>
           <Text style={styles.dateText}>{new Date(item.created_at).toDateString()}</Text>
         </View>
         <View style={styles.badge}>
@@ -75,9 +89,12 @@ export default function AdminRequestsScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
       <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Ionicons name="chevron-back" size={24} color="#000" />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Verification Requests</Text>
         <TouchableOpacity onPress={fetchRequests}>
           <Ionicons name="refresh" size={24} color="#000" />
@@ -89,16 +106,15 @@ export default function AdminRequestsScreen() {
       ) : (
         <FlatList
           data={requests}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item) => String(item.id)}
           renderItem={renderItem}
           contentContainerStyle={{ padding: 16 }}
           ListEmptyComponent={<Text style={styles.emptyText}>No pending requests.</Text>}
         />
       )}
 
-      {/* ৪. ডিটেইলস মডাল (ছবি দেখার জন্য) */}
       <Modal visible={modalVisible} animationType="slide" transparent={false}>
-        <SafeAreaView style={styles.modalContainer}>
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom', 'left', 'right']}>
           <View style={styles.modalHeader}>
             <TouchableOpacity onPress={() => setModalVisible(false)}>
               <Ionicons name="close" size={30} color="#000" />
@@ -108,37 +124,43 @@ export default function AdminRequestsScreen() {
           </View>
 
           {selectedRequest && (
-            <View style={styles.modalContent}>
-                <Text style={styles.sectionHeader}>Live Photo (Face)</Text>
-                <Image source={{ uri: selectedRequest.live_image_path }} style={styles.evidenceImage} />
+            <ScrollView contentContainerStyle={styles.modalContent}>
+              <Text style={styles.sectionHeader}>Live Photo (Face)</Text>
+              <Image source={{ uri: selectedRequest.live_image_path }} style={styles.evidenceImage} />
 
-                <Text style={styles.sectionHeader}>ID Document</Text>
-                <Image source={{ uri: selectedRequest.nid_image_path }} style={styles.evidenceImage} />
-                
-                {selectedRequest.doc_image_path && (
-                    <>
-                        <Text style={styles.sectionHeader}>Other Document</Text>
-                        <Image source={{ uri: selectedRequest.doc_image_path }} style={styles.evidenceImage} />
-                    </>
-                )}
+              <Text style={styles.sectionHeader}>ID Document</Text>
+              <Image source={{ uri: selectedRequest.nid_image_path }} style={styles.evidenceImage} />
 
-                {/* Action Buttons */}
-                <View style={styles.actionRow}>
-                  <TouchableOpacity 
-                    style={[styles.actionBtn, styles.rejectBtn]} 
-                    onPress={() => updateStatus(selectedRequest.id, 'rejected')}
-                  >
-                    <Text style={styles.btnText}>Reject</Text>
-                  </TouchableOpacity>
+              {selectedRequest.doc_image_path && (
+                <>
+                  <Text style={styles.sectionHeader}>Other Document</Text>
+                  <Image
+                    source={{ uri: selectedRequest.doc_image_path }}
+                    style={styles.evidenceImage}
+                  />
+                </>
+              )}
 
-                  <TouchableOpacity 
-                    style={[styles.actionBtn, styles.approveBtn]} 
-                    onPress={() => updateStatus(selectedRequest.id, 'approved')}
-                  >
-                    <Text style={styles.btnText}>Approve</Text>
-                  </TouchableOpacity>
-                </View>
-            </View>
+              <View style={styles.actionRow}>
+                <TouchableOpacity
+                  style={[styles.actionBtn, styles.rejectBtn]}
+                  onPress={() =>
+                    updateStatus(selectedRequest.id, selectedRequest.user_id, 'rejected')
+                  }
+                >
+                  <Text style={styles.btnText}>Reject</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.actionBtn, styles.approveBtn]}
+                  onPress={() =>
+                    updateStatus(selectedRequest.id, selectedRequest.user_id, 'approved')
+                  }
+                >
+                  <Text style={styles.btnText}>Approve</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           )}
         </SafeAreaView>
       </Modal>
@@ -149,13 +171,24 @@ export default function AdminRequestsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8f9fa' },
   header: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#eee'
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
   },
-  headerTitle: { fontSize: 20, fontWeight: 'bold' },
+  headerTitle: { fontSize: 19, fontWeight: 'bold' },
   card: {
-    backgroundColor: '#fff', padding: 16, borderRadius: 12, marginBottom: 12,
-    shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4, elevation: 2
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   userIdText: { fontWeight: 'bold', fontSize: 16, color: '#333' },
@@ -164,17 +197,34 @@ const styles = StyleSheet.create({
   badgeText: { color: '#856404', fontSize: 10, fontWeight: 'bold' },
   tapText: { marginTop: 12, color: '#2495ff', fontSize: 12, fontWeight: '600' },
   emptyText: { textAlign: 'center', marginTop: 50, color: '#888' },
-  
-  // Modal Styles
   modalContainer: { flex: 1, backgroundColor: '#fff' },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', padding: 16 },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+  },
   modalTitle: { fontSize: 18, fontWeight: 'bold' },
   modalContent: { padding: 20, alignItems: 'center' },
-  sectionHeader: { alignSelf: 'flex-start', fontSize: 14, fontWeight: '600', color: '#555', marginTop: 10, marginBottom: 5 },
-  evidenceImage: { width: '100%', height: 200, borderRadius: 8, resizeMode: 'contain', backgroundColor: '#f0f0f0', marginBottom: 10 },
+  sectionHeader: {
+    alignSelf: 'flex-start',
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#555',
+    marginTop: 10,
+    marginBottom: 5,
+  },
+  evidenceImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: 8,
+    resizeMode: 'contain',
+    backgroundColor: '#f0f0f0',
+    marginBottom: 10,
+  },
   actionRow: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: 30 },
   actionBtn: { flex: 1, padding: 15, borderRadius: 8, alignItems: 'center', marginHorizontal: 5 },
   rejectBtn: { backgroundColor: '#ffebee' },
   approveBtn: { backgroundColor: '#e8f5e9' },
-  btnText: { fontWeight: 'bold', fontSize: 16, color: '#000' } // কালার কাস্টমাইজ করতে পারেন
+  btnText: { fontWeight: 'bold', fontSize: 16, color: '#000' },
 });
