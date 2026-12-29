@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Meet Expert in your research, coursework, or portfolio, please cite it as below."
+title: "Meet Expert: Cross-Platform Expert Mentoring, Events & AI Career Assistant"
+version: 1.0.0
+date-released: 2026-12-27
+license: MIT
+repository-code: "https://github.com/Naafiu28/Meet-Expert"
+authors:
+  - alias: Showmic20
+  - alias: g59Horhe
+  - alias: Naafiu28
+keywords:
+  - react-native
+  - expo
+  - supabase
+  - gemini-ai
+  - mentoring
+  - consultation
+  - mobile-app
+  - typescript
