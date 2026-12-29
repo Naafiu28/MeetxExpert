@@ -1,6 +1,12 @@
-import React, { useCallback, useEffect, useState, useLayoutEffect } from "react";
-import { View, StyleSheet, FlatList, RefreshControl, Text, TouchableOpacity, Alert } from "react-native";
-import { ImageBackground } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState, useLayoutEffect } from 'react';
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  RefreshControl,
+  Text,
+  TouchableOpacity,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Card,
@@ -8,28 +14,20 @@ import {
   ActivityIndicator,
   Searchbar,
   Button,
-  TextInput,
-  Portal,
-  Modal,
   FAB,
   IconButton,
   useTheme,
-  Badge // 🟢 Added Badge for notification count
-} from "react-native-paper";
-import { useNavigation, DrawerActions } from "@react-navigation/native"; 
-import { SafeAreaView } from "react-native-safe-area-context"; 
-import { supabase } from "../../lib/superbase"; 
-import { router } from "expo-router";
+  Badge,
+} from 'react-native-paper';
+import { useNavigation, DrawerActions } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { supabase } from '../../lib/superbase';
+import WalletChip from '../../../component/Walletchip';
+import { useAuth } from '../../lib/AuthProvid';
+import { useNotifications } from '../../lib/NotificationProvider';
+import { useLanguage } from '../../lib/LanguageContext';
 
-import WalletChip from "../../../component/Walletchip"; 
-import { useAuth } from "../../lib/AuthProvid"; 
-// 🟢 Import Notification Hook
-import { useNotifications } from "../../lib/NotificationProvider";
-import { useLanguage } from "../../lib/LanguageContext";
-
-// ───────────────────────────────────────────────────────────────────────────────
-// Types
-// ───────────────────────────────────────────────────────────────────────────────
 export type UserListItem = {
   id: string;
   first_name: string;
@@ -37,6 +35,8 @@ export type UserListItem = {
   profile_picture_url: string | null;
   occupation: string | null;
   is_expert: boolean;
+  rating?: number | null;
+  rank?: string | null;
 };
 
 export type EventItem = {
@@ -58,283 +58,303 @@ export default function HomeScreen() {
   const { session } = useAuth();
   const theme = useTheme();
   const { t } = useLanguage();
-  
-  // 🟢 Get Notification Data
   const { unreadCount } = useNotifications();
 
-  // 🟢 1. Hide Default Header
   useLayoutEffect(() => {
-    navigation.setOptions({
-      headerShown: false, 
-    });
+    navigation.setOptions({ headerShown: false });
   }, [navigation]);
 
-  // ── users state
   const [items, setItems] = useState<UserListItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  
-  // ── events state
+  const [myAvatar, setMyAvatar] = useState<string | null>(null);
+
   const [events, setEvents] = useState<EventItem[]>([]);
   const [eventsLoading, setEventsLoading] = useState<boolean>(false);
+  const eventsLoadingRef = useRef<boolean>(false);
   const [eventsPage, setEventsPage] = useState<number>(0);
   const [eventsHasMore, setEventsHasMore] = useState<boolean>(true);
 
-  // ── general state
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [query, setQuery] = useState<string>("");
+  const [query, setQuery] = useState<string>('');
 
-  // ────────────────────────────────────────────────────────────────────────────
-  // Fetch Functions
-  // ────────────────────────────────────────────────────────────────────────────
-  const fetchExperts = useCallback(async () => {
-    try {
-      setLoading(true);
-      let q = supabase
-        .from("users")
-        .select("id, first_name, last_name, profile_picture_url, occupation, is_expert")
-        .eq("is_expert", true) 
-        .order("created_at", { ascending: false })
-        .limit(10);
-
-      if (query.trim().length > 0) {
-        q = q.or(`first_name.ilike.%${query}%,last_name.ilike.%${query}%`);
-      }
-
-      const { data, error } = await q;
-      if (error) throw error;
-      setItems((data ?? []) as UserListItem[]);
-    } catch (e) {
-      console.warn("fetch experts error", e);
-    } finally {
-      setLoading(false);
-    }
-  }, [query]);
-
-  const fetchEventsPage = useCallback(async (pageIndex: number, replace = false) => {
-    try {
-      if (eventsLoading && !replace) return;
-      setEventsLoading(true);
-
-      const from = pageIndex * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-      console.log(`📡 Fetching events from ${from} to ${to}...`);
-      let q = supabase
-        .from("events")
-        .select("*", { count: "exact" })
-        .order("start_at", { ascending: true })
-        .range(from, to);
-
-      if (query.trim().length > 0) {
-        q = q.or(`title.ilike.%${query}%,location.ilike.%${query}%`);
-      }
-
-      const { data, error } = await q;
-if (error) {
-         console.error("❌ Supabase Error:", error); // 🟢 লগ ২: এরর চেক
-         throw error;
-      }
-
-      // 🟢 লগ ৩: ডাটা ঠিকমতো আসছে কি না এবং কলামের নাম কী
-      console.log("✅ Fetched Data:", JSON.stringify(data, null, 2));
-
-     // if (error) throw error;
-
-      const rows = (data ?? []) as EventItem[];
-      setEventsHasMore(rows.length === PAGE_SIZE);
-      setEventsPage(pageIndex);
-      setEvents((prev) => (replace ? rows : [...prev, ...rows]));
-    } catch (e) {
-      console.warn("fetch events error", e);
-    } finally {
-      setEventsLoading(false);
-    }
-  }, [eventsLoading, query]);
-
-  // ── Initial Data Load
   useEffect(() => {
-    fetchExperts();
-    fetchEventsPage(0, true);
-  }, []);
+    const userId = session?.user?.id;
+    if (!userId) return;
+    supabase
+      .from('users')
+      .select('profile_picture_url')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.profile_picture_url) {
+          setMyAvatar(data.profile_picture_url);
+        }
+      });
+  }, [session?.user?.id]);
+
+  const fetchExperts = useCallback(
+    async (searchText: string) => {
+      try {
+        setLoading(true);
+        let q = supabase
+          .from('users')
+          .select('id, first_name, last_name, profile_picture_url, occupation, is_expert, rating, rank')
+          .eq('is_expert', true)
+          .order('created_at', { ascending: false })
+          .limit(10);
+
+        const trimmed = searchText.trim();
+        if (trimmed.length > 0) {
+          q = q.or(`first_name.ilike.%${trimmed}%,last_name.ilike.%${trimmed}%,occupation.ilike.%${trimmed}%`);
+        }
+
+        const { data, error } = await q;
+        if (error) throw error;
+        setItems((data ?? []) as UserListItem[]);
+      } catch (e) {
+        console.warn('fetch experts error', e);
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  const fetchEventsPage = useCallback(
+    async (pageIndex: number, searchText: string, replace = false) => {
+      if (eventsLoadingRef.current && !replace) return;
+      try {
+        eventsLoadingRef.current = true;
+        setEventsLoading(true);
+
+        const from = pageIndex * PAGE_SIZE;
+        const to = from + PAGE_SIZE - 1;
+        let q = supabase
+          .from('events')
+          .select('*', { count: 'exact' })
+          .order('start_at', { ascending: true })
+          .range(from, to);
+
+        const trimmed = searchText.trim();
+        if (trimmed.length > 0) {
+          q = q.or(`title.ilike.%${trimmed}%,location.ilike.%${trimmed}%`);
+        }
+
+        const { data, error } = await q;
+        if (error) throw error;
+
+        const rows = (data ?? []) as EventItem[];
+        setEventsHasMore(rows.length === PAGE_SIZE);
+        setEventsPage(pageIndex);
+        setEvents((prev) => (replace ? rows : [...prev, ...rows]));
+      } catch (e) {
+        console.warn('fetch events error', e);
+      } finally {
+        eventsLoadingRef.current = false;
+        setEventsLoading(false);
+      }
+    },
+    []
+  );
+
+  // Debounced search & initial load
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchExperts(query);
+      fetchEventsPage(0, query, true);
+    }, query ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [query, fetchExperts, fetchEventsPage]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([fetchExperts(), fetchEventsPage(0, true)]);
+    await Promise.all([fetchExperts(query), fetchEventsPage(0, query, true)]);
     setRefreshing(false);
-  }, [fetchExperts, fetchEventsPage]);
+  }, [query, fetchExperts, fetchEventsPage]);
 
   const onEndReached = useCallback(() => {
-    if (eventsLoading || !eventsHasMore) return;
-    fetchEventsPage(eventsPage + 1);
-  }, [eventsLoading, eventsHasMore, eventsPage, fetchEventsPage]);
+    if (eventsLoadingRef.current || !eventsHasMore) return;
+    fetchEventsPage(eventsPage + 1, query, false);
+  }, [eventsHasMore, eventsPage, query, fetchEventsPage]);
 
-  // ────────────────────────────────────────────────────────────────────────────
-  // RENDERERS
-  // ────────────────────────────────────────────────────────────────────────────
+  const renderExpertItem = useCallback(
+    ({ item }: { item: UserListItem }) => {
+      const name = `${item.first_name} ${item.last_name}`.trim() || 'Expert';
+      const avatar = item.profile_picture_url || 'https://via.placeholder.com/150';
+      const ratingText = item.rating ? item.rating.toFixed(1) : '4.5';
+      const rankText = item.rank || 'Gold';
 
-  const renderExpertItem = useCallback(({ item }: { item: UserListItem }) => {
-    const name = `${item.first_name} ${item.last_name}`.trim();
-    const avatar = item.profile_picture_url || "https://via.placeholder.com/150";
-
-    return (
-      <TouchableOpacity
-        onPress={() => router.push({ pathname: "/user/[id]", params: { id: item.id } })}
-        style={{ marginRight: 15 }}
-      >
-        <Card style={styles.cardHorizontal}>
-          <View style={styles.cardContent}>
-            <Avatar.Image size={80} source={{ uri: avatar }} style={{ marginBottom: 10 }} />
-            <Text style={styles.expertName} numberOfLines={1}>{name}</Text>
-            <Text style={styles.expertRole} numberOfLines={1}>
-              {item.occupation || "Expert"}
-            </Text>
-          </View>
-          <View style={styles.cardFooter}>
-            <View style={styles.footerItem}>
-              <Avatar.Icon size={20} icon="star" color="orange" style={{ backgroundColor: 'transparent' }} />
-              <Text style={styles.footerText}>4.5</Text>
+      return (
+        <TouchableOpacity
+          onPress={() =>
+            router.push({ pathname: '/(drawer)/(tabs)/user/[id]', params: { id: item.id } })
+          }
+          style={{ marginRight: 15 }}
+        >
+          <Card style={styles.cardHorizontal}>
+            <View style={styles.cardContent}>
+              <Avatar.Image size={80} source={{ uri: avatar }} style={{ marginBottom: 10 }} />
+              <Text style={styles.expertName} numberOfLines={1}>
+                {name}
+              </Text>
+              <Text style={styles.expertRole} numberOfLines={1}>
+                {item.occupation || 'Expert'}
+              </Text>
             </View>
-            <View style={styles.footerItem}>
-              <Avatar.Icon size={20} icon="trophy" color="#DAA520" style={{ backgroundColor: 'transparent' }} />
-              <Text style={[styles.footerText, { color: '#555' }]}>Gold</Text>
+            <View style={styles.cardFooter}>
+              <View style={styles.footerItem}>
+                <Avatar.Icon
+                  size={20}
+                  icon="star"
+                  color="orange"
+                  style={{ backgroundColor: 'transparent' }}
+                />
+                <Text style={styles.footerText}>{ratingText}</Text>
+              </View>
+              <View style={styles.footerItem}>
+                <Avatar.Icon
+                  size={20}
+                  icon="trophy"
+                  color="#DAA520"
+                  style={{ backgroundColor: 'transparent' }}
+                />
+                <Text style={[styles.footerText, { color: '#555' }]}>{rankText}</Text>
+              </View>
             </View>
+          </Card>
+        </TouchableOpacity>
+      );
+    },
+    []
+  );
+
+  const renderEventItem = useCallback(
+    ({ item, index }: { item: EventItem; index: number }) => {
+      const start = new Date(item.start_at);
+      const dateText = start.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+      const timeText = start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      const isEven = index % 2 === 0;
+      const gradientColors = (
+        isEven ? ['#ac72df', '#4A00E0'] : ['#fc4a1a', '#f7b733']
+      ) as [string, string];
+
+      return (
+        <Card style={styles.eventCard} onPress={() => router.push(`/event/${item.id}`)}>
+          <View style={styles.cardWrapper}>
+            <LinearGradient
+              colors={gradientColors}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.gradientBg}
+            >
+              <View style={styles.eventCardInner}>
+                <View style={{ flex: 1, paddingRight: 10 }}>
+                  <Text style={styles.eventTitle} numberOfLines={2}>
+                    {item.title || t('noTitle')}
+                  </Text>
+                  <Text style={styles.eventSubtitle}>
+                    {dateText} • {timeText}
+                  </Text>
+                  <View style={styles.locationRow}>
+                    <Text style={styles.eventLocation} numberOfLines={1}>
+                      {item.location || t('online')}
+                    </Text>
+                  </View>
+                </View>
+
+                <View pointerEvents="none">
+                  <Button
+                    mode="contained"
+                    buttonColor="rgba(255,255,255,0.2)"
+                    compact
+                    labelStyle={{ fontSize: 11, fontWeight: 'bold', color: 'white' }}
+                  >
+                    {t('join')}
+                  </Button>
+                </View>
+              </View>
+            </LinearGradient>
           </View>
         </Card>
-      </TouchableOpacity>
-    );
-  }, []);
-
-const renderEventItem = useCallback(({ item, index }: { item: EventItem; index: number }) => {
-  const start = new Date(item.start_at);
-  const dateText = start.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
-  const timeText = start.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-
-  const isEven = index % 2 === 0;
-  
-  // 🎨 ডাইনামিক গ্রেডিয়েন্ট কালার সেট করা
-const gradientColors = (isEven 
-      ? ['#ac72df', '#4A00E0'] 
-      : ['#fc4a1a', '#f7b733']) as [string, string]; // Orange to Yellowish (Energetic Look)
-
-  return (
-    <Card 
-      style={styles.eventCard}
-      onPress={() => router.push(`/event/${item.id}`)}
-    >
-      <View style={styles.cardWrapper}>
-        
-        {/* ✅ ইমেজের বদলে সরাসরি LinearGradient ব্যবহার */}
-        <LinearGradient
-          colors={gradientColors}
-          start={{ x: 0, y: 0 }} // কোণা থেকে শুরু (Top-Left)
-          end={{ x: 1, y: 1 }}   // কোণায় শেষ (Bottom-Right)
-          style={styles.gradientBg}
-        >
-          
-          <View style={styles.eventCardInner}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-                <Text style={styles.eventTitle} numberOfLines={2}>
-                  {item.title || "Untitled Event"} 
-                </Text>
-                
-                <Text style={styles.eventSubtitle}>
-                  {dateText} • {timeText}
-                </Text>
-                
-                <View style={styles.locationRow}>
-               
-                  <Text style={styles.eventLocation} numberOfLines={1}>
-                    {item.location || "Online"}
-                  </Text>
-                </View>
-            </View>
-            
-            <View pointerEvents="none">
-              <Button 
-                mode="contained" 
-                buttonColor="rgba(255,255,255,0.2)" // গ্লাস ইফেক্ট বাটন
-                compact
-                labelStyle={{ fontSize: 11, fontWeight: 'bold', color: 'white' }}
-              >
-                Join
-              </Button>
-            </View>
-          </View>
-
-        </LinearGradient>
-      </View>
-    </Card>
+      );
+    },
+    [t]
   );
-}, []);
-
-  // ────────────────────────────────────────────────────────────────────────────
-  // Page Structure
-  // ────────────────────────────────────────────────────────────────────────────
 
   const ListHeader = (
     <View>
       <View style={styles.headerContainer}>
-        
         <View style={styles.headerLeft}>
-            <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
-                <IconButton icon="menu" size={28} iconColor="#333" style={{ margin: 0 }} />
-            </TouchableOpacity>
-            <Text style={styles.headerTitle}>{t('home')}</Text>
+          <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.openDrawer())}>
+            <IconButton icon="menu" size={28} iconColor="#333" style={{ margin: 0 }} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>{t('home')}</Text>
         </View>
 
         <View style={styles.headerRight}>
-            <WalletChip /> 
+          <WalletChip />
 
-            {/* 🟢 Notification Bell with Count */}
-            <View style={styles.iconButton}>
-                <IconButton 
-                    icon="bell-outline" 
-                    size={24} 
-                    iconColor="#333" 
-                    onPress={() => router.push('/notifications')} // Navigate to notification screen
-                />
-                {unreadCount > 0 && (
-                    <Badge 
-                        size={16} 
-                        style={{ position: 'absolute', top: 5, right: 5, backgroundColor: 'red' }}
-                    >
-                        {unreadCount}
-                    </Badge>
-                )}
-            </View>
+          <View style={styles.iconButton}>
+            <IconButton
+              icon="bell-outline"
+              size={24}
+              iconColor="#333"
+              onPress={() => router.push('/notifications')}
+            />
+            {unreadCount > 0 && (
+              <Badge
+                size={16}
+                style={{ position: 'absolute', top: 5, right: 5, backgroundColor: 'red' }}
+              >
+                {unreadCount}
+              </Badge>
+            )}
+          </View>
 
-            <TouchableOpacity onPress={() => router.push('/(drawer)/(tabs)/profile')}>
-                <Avatar.Image 
-                    size={34} 
-                    source={{ uri: session?.user?.user_metadata?.avatar_url || 'https://i.pravatar.cc/150?img=12' }} 
-                />
-            </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.push('/(drawer)/(tabs)/profile')}>
+            <Avatar.Image
+              size={34}
+              source={{
+                uri:
+                  myAvatar ||
+                  session?.user?.user_metadata?.avatar_url ||
+                  'https://i.pravatar.cc/150?img=12',
+              }}
+            />
+          </TouchableOpacity>
         </View>
-
       </View>
 
       <Searchbar
-       placeholder={t('searchPlaceholder')}
+        placeholder={t('searchPlaceholder')}
         value={query}
         onChangeText={setQuery}
         style={styles.search}
-        inputStyle={{minHeight: 0}}
+        inputStyle={{ minHeight: 0 }}
       />
 
       <View style={styles.sectionHeader}>
-         <Text style={styles.sectionTitle}>{t('expertsForYou')}</Text>
+        <Text style={styles.sectionTitle}>{t('expertsForYou')}</Text>
       </View>
-      
+
       <FlatList
         data={items}
         horizontal
         showsHorizontalScrollIndicator={false}
         keyExtractor={(item) => item.id}
         renderItem={renderExpertItem}
-        contentContainerStyle={{ paddingBottom: 20 }}
+        contentContainerStyle={styles.horizontalListContent}
+        ListEmptyComponent={
+          !loading ? (
+            <Text style={styles.emptyText}>{t('noExperts')}</Text>
+          ) : (
+            <ActivityIndicator style={{ marginHorizontal: 16 }} />
+          )
+        }
       />
 
       <View style={[styles.sectionHeader, { marginTop: 20 }]}>
-         <Text style={styles.sectionTitle}>{t('upcomingEvents')}</Text>
+        <Text style={styles.sectionTitle}>{t('upcomingEvents')}</Text>
       </View>
     </View>
   );
@@ -345,25 +365,22 @@ const gradientColors = (isEven
         data={events}
         keyExtractor={(item) => item.id}
         renderItem={renderEventItem}
-        ListHeaderComponent={ListHeader} 
+        ListHeaderComponent={ListHeader}
         contentContainerStyle={styles.mainScrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.5}
+        ListEmptyComponent={
+          !eventsLoading ? <Text style={[styles.emptyText, { marginHorizontal: 16 }]}>{t('noEvents')}</Text> : null
+        }
         ListFooterComponent={
-          eventsLoading ? <ActivityIndicator style={{ margin: 20 }} /> : <View style={{height: 80}} />
+          eventsLoading ? <ActivityIndicator style={{ margin: 20 }} /> : <View style={{ height: 140 }} />
         }
       />
       <FAB
         icon="robot"
-        label="Meet AI" // চাইলে শুধু আইকন রাখতে label মুছে দিন
-        style={{
-          position: 'absolute',
-          margin: 16,
-          right: 0,
-          bottom: 90, // 👈 বিদ্যমান FAB এর উপরে দেখাবে
-          backgroundColor: '#254612', // আলাদা রং যাতে চোখে পড়ে
-        }}
+        label={t('meetAi')}
+        style={styles.aiFab}
         color="white"
         onPress={() => router.push('/ai-chat')}
       />
@@ -371,22 +388,20 @@ const gradientColors = (isEven
         icon="plus"
         style={[styles.fab, { backgroundColor: theme.colors.primary }]}
         color={theme.colors.onPrimary}
-        onPress={() => router.push('/CreateEvent')} 
+        onPress={() => router.push('/CreateEvent')}
       />
-   
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#fff" },
-  
+  container: { flex: 1, backgroundColor: '#fff' },
   headerContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12, 
+    paddingVertical: 12,
     backgroundColor: 'white',
   },
   headerLeft: {
@@ -399,37 +414,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 24, 
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#000',
-    marginLeft: 0,
   },
   iconButton: {
     position: 'relative',
-    marginRight: 5
+    marginRight: 5,
   },
-  // redDot removed in favor of Paper Badge, keeping style just in case of revert
-  redDot: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: 'red',
-    borderWidth: 1,
-    borderColor: 'white'
-  },
-
   search: {
     marginHorizontal: 16,
-    marginBottom: 10,
+    marginBottom: 12,
     borderRadius: 12,
     backgroundColor: '#f0f0f0',
     elevation: 0,
     height: 45,
   },
-
   sectionHeader: {
     paddingHorizontal: 16,
     marginBottom: 10,
@@ -439,18 +439,18 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
   },
-
   horizontalListContent: {
     paddingHorizontal: 16,
-    paddingBottom: 10,
-    paddingLeft:10
+    paddingBottom: 16,
   },
   mainScrollContent: {
     paddingBottom: 20,
-    paddingLeft:7
   },
-
-  // Expert Card
+  emptyText: {
+    color: '#888',
+    fontSize: 14,
+    paddingVertical: 12,
+  },
   cardHorizontal: {
     backgroundColor: '#e2dddd',
     width: 160,
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 20,
-    paddingHorizontal: 5,
+    paddingHorizontal: 8,
     width: '100%',
   },
   cardFooter: {
@@ -480,96 +480,72 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     height: 40,
     width: '100%',
-    marginTop: 20,
+    marginTop: 12,
   },
   expertName: { fontSize: 15, fontWeight: 'bold', color: '#000', marginTop: 8, textAlign: 'center' },
   expertRole: { fontSize: 12, color: '#666', marginTop: 2, textAlign: 'center' },
   footerItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   footerText: { fontSize: 12, fontWeight: 'bold', color: '#444' },
-
-  // Event Card
-// styles এর ভেতরে
-eventCard: {
+  eventCard: {
     marginHorizontal: 16,
     marginBottom: 16,
     borderRadius: 16,
     elevation: 4,
-    minHeight: 100, // হাইট একটু বাড়ানো হলো যাতে ছবি সুন্দর দেখায়
-    backgroundColor: 'white', 
+    minHeight: 100,
+    backgroundColor: 'white',
   },
   gradientBg: {
     width: '100%',
-    paddingVertical: 5, // একটু প্যাডিং উপরে নিচে
+    paddingVertical: 5,
     justifyContent: 'center',
   },
-  bgImage: {
-    width: '100%',
-    height: 150, // ✅ 100% এর বদলে ফিক্সড হাইট (যাতে সব কার্ড সমান হয়)
-    justifyContent: 'flex-end', 
-  },
-  // নতুন স্টাইল ১: কর্নার ঠিক রাখার জন্য
   cardWrapper: {
     borderRadius: 16,
-    overflow: 'hidden', // এটি না দিলে ছবির কোণাগুলো কার্ডের বাইরে চলে যাবে
+    overflow: 'hidden',
   },
- darkOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)', // ৪৫% কালো শেড
-    justifyContent: 'center', // কন্টেন্ট মাঝখানে বা সাজিয়ে রাখার জন্য
-  },
-
   eventCardInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 16, // প্যাডিং একটু বাড়ানো হলো
+    paddingVertical: 16,
   },
-  
   eventTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#ffffff',
     marginBottom: 6,
-    textShadowColor: 'rgba(0,0,0,0.7)', // টেক্সট শ্যাডো
+    textShadowColor: 'rgba(0,0,0,0.45)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
-  
   eventSubtitle: {
     fontSize: 13,
     color: 'rgba(255,255,255,0.9)',
     marginBottom: 6,
     fontWeight: '500',
   },
-  
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 2,
   },
-  
   eventLocation: {
     color: 'rgba(255,255,255,0.9)',
     fontSize: 12,
-    marginLeft: 4,
   },
-
-  // FAB
+  aiFab: {
+    position: 'absolute',
+    margin: 16,
+    right: 0,
+    bottom: 72,
+    backgroundColor: '#254612',
+  },
   fab: {
     position: 'absolute',
     margin: 16,
     right: 0,
     bottom: 0,
-    backgroundColor: '#4A90E2', 
-    borderRadius: 50, 
+    borderRadius: 50,
   },
-  
-  // Modal
-  modal: {
-    margin: 20,
-    backgroundColor: 'white',
-    padding: 20,
-    borderRadius: 10,
-  }
 });
