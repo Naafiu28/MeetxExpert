@@ -1,12 +1,14 @@
 {
   "name": "meet-expert",
   "version": "1.0.0",
+  "description": "Cross-platform mobile mentoring and expert consultation marketplace built with React Native, Expo Router, Supabase, and Google Gemini AI.",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -22,6 +24,7 @@
     "expo": "~54.0.7",
     "expo-file-system": "~19.0.21",
     "expo-image-picker": "~17.0.10",
+    "expo-linear-gradient": "~15.0.7",
     "expo-linking": "~8.0.8",
     "expo-router": "~6.0.5",
     "expo-secure-store": "~15.0.7",
