@@ -1,0 +1,28 @@
+name: Feature Request
+description: Suggest a new feature or enhancement for Meet Expert
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to improve **Meet Expert**? Share the details below!
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or goal
+      placeholder: I'd like to solve ...
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      placeholder: Describe the screen, component, or backend behavior you'd like added.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Additional context
+      placeholder: Mockups, links, or related issues.

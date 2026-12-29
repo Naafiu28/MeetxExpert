@@ -1,0 +1,44 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in Meet Expert
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill in the details below so we can reproduce and fix it quickly.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: When I tap ..., the app shows ...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Meet Expert
+        2. Navigate to '...'
+        3. Tap '...'
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android (Expo Go)
+        - iOS (Expo Go)
+        - Android (EAS / Dev Build)
+        - iOS (EAS / Dev Build)
+        - Web
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots or console logs
+      render: shell
