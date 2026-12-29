@@ -1,110 +1,129 @@
-// navigation/drawerContent.tsx (বা আপনার ফাইলের লোকেশন অনুযায়ী)
-import React, { useContext, useState, useEffect } from "react";
-import { View, StyleSheet, Alert } from "react-native";
-import { DrawerContentScrollView, DrawerItem } from "@react-navigation/drawer";
-import { List, Switch, Divider, Text } from "react-native-paper";
-import { Redirect, router } from "expo-router";
-import { supabase } from "../lib/superbase"; 
-import { ThemeCtx } from "../_layout"; // পাথ ঠিক আছে কিনা চেক করুন (app/_layout হলে ../_layout হতে পারে)
-import { Ionicons } from '@expo/vector-icons'; 
-// 🟢 Import Language Hook
-import { useLanguage } from "../lib/LanguageContext"; 
+import React, { useEffect, useState } from 'react';
+import { View, StyleSheet, Alert } from 'react-native';
+import { DrawerContentScrollView, DrawerItem } from '@react-navigation/drawer';
+import { List, Switch, Divider, Text, useTheme } from 'react-native-paper';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { supabase } from '../lib/superbase';
+import { useAppTheme } from '../lib/ThemeContext';
+import { useLanguage } from '../lib/LanguageContext';
+
+const ADMIN_EMAIL = (process.env.EXPO_PUBLIC_ADMIN_EMAIL ?? 'admin@example.com').toLowerCase();
 
 export default function CustomDrawerContent(props: any) {
-  const { dark, toggle } = useContext(ThemeCtx);
-  const [loggedOut, setLoggedOut] = useState(false);
+  const { isDarkMode, toggleTheme } = useAppTheme();
+  const theme = useTheme();
   const [isAdmin, setIsAdmin] = useState(false);
-
-  // 🟢 ভাষা ব্যবহারের জন্য হুক
   const { language, toggleLanguage, t } = useLanguage();
 
   useEffect(() => {
+    let mounted = true;
     const checkUserRole = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      const adminEmail = "admin@example.com"; 
-      if (user?.email === adminEmail) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!mounted || !user) {
+        if (mounted) setIsAdmin(false);
+        return;
+      }
+
+      if (user.email?.toLowerCase() === ADMIN_EMAIL) {
         setIsAdmin(true);
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('users')
+        .select('is_admin')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (mounted) {
+        setIsAdmin(Boolean(profile?.is_admin));
       }
     };
     checkUserRole();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const handleLogout = async () => {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) {
-        console.error("Error logging out:", error.message);
-      } else {
-        // 🟢 বাংলা/ইংরেজি মেসেজ
-        Alert.alert(t('logoutSuccess'));
-        setLoggedOut(true);
+        Alert.alert('Error', error.message);
+        return;
       }
-    } catch (error) {
-      console.error("Error during logout:", error);
+      Alert.alert(t('logoutSuccess'));
+      router.replace('/(auth)/login');
+    } catch (error: any) {
+      Alert.alert('Error', error?.message ?? 'Failed to log out.');
     }
   };
 
-  if (loggedOut) {
-    return <Redirect href="/(auth)/login" />;
-  }
-
   return (
-    <DrawerContentScrollView {...props} contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        {/* 🟢 সেটিংস টাইটেল */}
-        <Text variant="titleMedium">{t('settings')}</Text>
+    <DrawerContentScrollView
+      {...props}
+      contentContainerStyle={[styles.container, { backgroundColor: theme.colors.background }]}
+    >
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: isDarkMode ? '#1E1E1E' : '#f4f4f4' },
+        ]}
+      >
+        <Text variant="titleMedium" style={{ fontWeight: 'bold' }}>
+          {t('settings')}
+        </Text>
       </View>
 
       <List.Section>
-        {/* 1) Dark theme */}
         <List.Item
-          title={t('darkTheme')} // 🟢 বাংলা সাপোর্ট
-          left={() => <List.Icon icon="theme-light-dark" />}
-          right={() => <Switch value={dark} onValueChange={toggle} />}
-          onPress={toggle}
+          title={t('darkTheme')}
+          left={(p) => <List.Icon {...p} icon="theme-light-dark" />}
+          right={() => <Switch value={isDarkMode} onValueChange={toggleTheme} />}
+          onPress={toggleTheme}
         />
         <Divider />
 
-        {/* 🟢 2) Language Toggle (Direct Switch) */}
         <List.Item
           title={t('language')}
-          description={language === 'en' ? "English" : "বাংলা"} // নিচে ছোট করে বর্তমান ভাষা দেখাবে
-          left={props => <List.Icon {...props} icon="translate" />}
+          description={language === 'en' ? 'English' : 'বাংলা'}
+          left={(p) => <List.Icon {...p} icon="translate" />}
           right={() => (
-            <Switch 
-              value={language === 'bn'} // বাংলা হলে অন থাকবে
-              onValueChange={toggleLanguage} 
-              color="green" 
+            <Switch value={language === 'bn'} onValueChange={toggleLanguage} color="green" />
+          )}
+          onPress={toggleLanguage}
+        />
+        <Divider />
+
+        {isAdmin && (
+          <>
+            <DrawerItem
+              label={t('verificationRequests')}
+              icon={({ size }) => (
+                <Ionicons name="shield-checkmark-outline" size={size} color="#2196F3" />
+              )}
+              onPress={() => router.push('/admin-requests')}
             />
-          )}
-        />
-        <Divider />
-
-        {/* 3) Admin Panel Items */}
-        <DrawerItem
-          label={t('verificationRequests')}
-          icon={({ color, size }) => (
-            <Ionicons name="shield-checkmark-outline" size={size} color="blue" />
-          )}
-          onPress={() => router.push("/admin-requests")} 
-        />
+            <DrawerItem
+              label={t('complaints')}
+              icon={({ size }) => (
+                <Ionicons name="alert-circle-outline" size={size} color="#E53935" />
+              )}
+              onPress={() => router.push('/admin-complain')}
+            />
+            <Divider />
+          </>
+        )}
 
         <DrawerItem
-          label={t('complaints')}
-          icon={({ color, size }) => (
-            <Ionicons name="alert-circle-outline" size={size} color="red" />
-          )}
-          onPress={() => router.push("/admin-complain")} 
-        />
-        <Divider />
-
-        {/* 4) Logout */}
-        <DrawerItem 
           label={t('logout')}
           icon={({ color, size }) => (
             <Ionicons name="log-out-outline" size={size} color={color} />
           )}
-          onPress={handleLogout} 
+          onPress={handleLogout}
         />
       </List.Section>
     </DrawerContentScrollView>
@@ -112,6 +131,6 @@ export default function CustomDrawerContent(props: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingTop: 0 },
-  header: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#f4f4f4' },
+  container: { paddingTop: 0, flexGrow: 1 },
+  header: { paddingHorizontal: 16, paddingVertical: 18 },
 });
