@@ -1,34 +1,50 @@
-import React, { useMemo, useState } from "react";
-import { Stack } from "expo-router";
-import AuthProvider2 from "./lib/AuthProvid";
-import { NotificationProvider } from "./lib/NotificationProvider"; 
-// 🟢 Import LanguageProvider
-import { LanguageProvider } from "./lib/LanguageContext"; 
-import { Provider as PaperProvider, MD3LightTheme, MD3DarkTheme } from "react-native-paper";
-import { StatusBar } from "react-native";
+import React from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'react-native';
+import AuthProvider2 from './lib/AuthProvid';
+import { NotificationProvider } from './lib/NotificationProvider';
+import { LanguageProvider } from './lib/LanguageContext';
+import { ThemeProvider, useAppTheme } from './lib/ThemeContext';
 
 export const ThemeCtx = React.createContext({ dark: false, toggle: () => {} });
 
-export default function RootLayout() {
-  const [dark, setDark] = useState(false);
-  const toggle = () => setDark(v => !v);
-  const theme = useMemo(() => (dark ? MD3DarkTheme : MD3LightTheme), [dark]);
+function RootNavigator() {
+  const { isDarkMode, toggleTheme } = useAppTheme();
 
+  return (
+    <ThemeCtx.Provider value={{ dark: isDarkMode, toggle: toggleTheme }}>
+      <StatusBar
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        backgroundColor={isDarkMode ? '#121212' : '#ffffff'}
+      />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(drawer)" />
+        <Stack.Screen name="ai-chat" />
+        <Stack.Screen name="CreateEvent" options={{ headerShown: true, title: 'Create Event' }} />
+        <Stack.Screen name="edit-profile" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="report" />
+        <Stack.Screen name="verificationExpert" />
+        <Stack.Screen name="admin-requests" />
+        <Stack.Screen name="admin-complain" />
+        <Stack.Screen name="event/[id]" />
+        <Stack.Screen name="payment/index" />
+        <Stack.Screen name="reviews/[id]" />
+      </Stack>
+    </ThemeCtx.Provider>
+  );
+}
+
+export default function RootLayout() {
   return (
     <AuthProvider2>
       <NotificationProvider>
-        {/* 🟢 LanguageProvider দিয়ে র‍্যাপ করুন */}
         <LanguageProvider>
-          <ThemeCtx.Provider value={{ dark, toggle }}>
-            <PaperProvider theme={theme}>
-              <StatusBar barStyle={dark ? "light-content" : "dark-content"} />
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(auth)" />
-                <Stack.Screen name="(tabs)" /> 
-                {/*Drawer layout এর ভেতরে থাকলে সেখানে মেনু পাবেন*/}
-              </Stack>
-            </PaperProvider>
-          </ThemeCtx.Provider>
+          <ThemeProvider>
+            <RootNavigator />
+          </ThemeProvider>
         </LanguageProvider>
       </NotificationProvider>
     </AuthProvider2>
