@@ -1,25 +1,28 @@
 {
   "expo": {
-    "name": "meet-expert",
+    "name": "Meet Expert",
     "slug": "meet-expert",
     "version": "1.0.0",
+    "description": "Connect with verified industry experts for 1-on-1 consultations, mentorship events, real-time chat, and AI career guidance.",
     "orientation": "portrait",
     "icon": "./assets/images/meetexpertlogo.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "scheme": "meetexpert",
-    "runtimeVersion": { "policy": "appVersion" },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "splash": {
       "image": "./assets/images/meetexpertlogo.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "bundleIdentifier": "com.yourname.meetexpert",
+      "bundleIdentifier": "com.meetexpert.app",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.yourname.meetexpert",
+      "package": "com.meetexpert.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/meetexpertlogo.png",
         "backgroundColor": "#ffffff"
@@ -30,12 +33,19 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-image-picker"
+    ],
     "extra": {
       "router": {},
-      "eas": { "projectId": "a4a44bfc-b512-4af9-bb70-a5c24cd55e38" }
+      "eas": {
+        "projectId": "a4a44bfc-b512-4af9-bb70-a5c24cd55e38"
+      }
     },
-    "owner": "swarup101",
-    "experiments": { "tsconfigPaths": true }
+    "experiments": {
+      "tsconfigPaths": true
+    }
   }
 }
