@@ -1,172 +1,183 @@
-// app/(auth)/login.tsx
-import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Keyboard, TouchableWithoutFeedback, Alert } from "react-native";
-import { TextInput, Button, Paragraph } from "react-native-paper"; // Import Paper components
-import { supabase } from "../lib/superbase"; // Import Supabase client
-import { router } from "expo-router";
-import { KeyboardAvoidingView, Platform } from "react-native";
-import { StyleSheet, Image } from "react-native";
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Keyboard,
+  TouchableWithoutFeedback,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Image,
+} from 'react-native';
+import { TextInput, Button, Paragraph } from 'react-native-paper';
+import { router } from 'expo-router';
+import { supabase } from '../lib/superbase';
 
-const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+const logo = require('../../assets/images/meetexpertlogo.png');
 
-  const logo = require("assets/images/meetexpertlogo.png");
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-// handleLogin
-const handleLogin = async () => {
-  console.log("Login button clicked");
-  if (!email || !password) {
-    Alert.alert("Missing Fields", "Please enter both email and password.");
-    return;
-  }
-  try{
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-   if (error) throw error;
-   //{
-  //    Alert.alert("Check your Connectin!!!");
-  //  // console.error(error);
-  //   return;
-  // }
-    if (data.user) {
-    await supabase.from("users").upsert({
-      id: data.user.id,
-      first_name: "Unknown",
-      last_name: "Unknown",
-    },{ onConflict: "id", ignoreDuplicates: true});
-
-    // Fetch session immediately
-    const { data: sessionData } = await supabase.auth.getSession();
-    console.log("Session after login:", sessionData.session);
-
-    // Redirect to onboarding
-    router.replace("/(auth)/onboarding");
-  }
-  } catch (error:any){
-  console.log("Login Error:", error.message);
-
-    // Case 1: Wrong Email or Password
-    if (error.message.includes("Invalid login credentials")) {
-      Alert.alert(
-        "Login Failed", 
-        "The email or password you entered is incorrect. Please try again."
-      );
-    } 
-    // Case 2: Network / Internet Issues
-    else if (
-      error.message.includes("Network request failed") || 
-      error.message.includes("connection")
-    ) {
-      Alert.alert(
-        "Connection Error", 
-        "Could not connect to the server. Please check your internet connection."
-      );
-    } 
-    // Case 3: Email not confirmed (Supabase specific)
-    else if (error.message.includes("Email not confirmed")) {
-      Alert.alert(
-        "Verification Needed", 
-        "Please check your email and verify your account before logging in."
-      );
+  const handleLogin = async () => {
+    setErrorMsg(null);
+    if (!email.trim() || !password) {
+      setErrorMsg('Please enter both email and password.');
+      Alert.alert('Missing Fields', 'Please enter both email and password.');
+      return;
     }
-    // Case 4: Any other unknown error
-    else {
-      Alert.alert("Error", error.message || "Something went wrong. Please try again.");
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) throw error;
+
+      if (data.user) {
+        await supabase.from('users').upsert(
+          {
+            id: data.user.id,
+            first_name: 'Unknown',
+            last_name: 'Unknown',
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+
+        const { data: profile } = await supabase
+          .from('users')
+          .select('has_onboarded')
+          .eq('id', data.user.id)
+          .maybeSingle();
+
+        if (profile?.has_onboarded) {
+          router.replace('/(drawer)/(tabs)/home');
+        } else {
+          router.replace('/(auth)/onBoarding');
+        }
+      }
+    } catch (err: any) {
+      const message = String(err?.message ?? 'Something went wrong. Please try again.');
+
+      if (message.includes('Invalid login credentials')) {
+        setErrorMsg('Incorrect email or password.');
+        Alert.alert(
+          'Login Failed',
+          'The email or password you entered is incorrect. Please try again.'
+        );
+      } else if (message.includes('Network request failed') || message.includes('connection')) {
+        setErrorMsg('Could not connect to the server.');
+        Alert.alert(
+          'Connection Error',
+          'Could not connect to the server. Please check your internet connection.'
+        );
+      } else if (message.includes('Email not confirmed')) {
+        setErrorMsg('Please verify your email before logging in.');
+        Alert.alert(
+          'Verification Needed',
+          'Please check your email and verify your account before logging in.'
+        );
+      } else {
+        setErrorMsg(message);
+        Alert.alert('Error', message);
+      }
+    } finally {
+      setLoading(false);
     }
-  } 
-  // Ensure user row exists
-
-};
-
-
+  };
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"} // Adjust behavior based on platform
-    > 
-      <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 16 }}>
-          <Image source={logo}  style={styles.imagestyel}/>
-              
+      style={{ flex: 1, backgroundColor: '#fff' }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.container}>
+          <Image source={logo} style={styles.logo} resizeMode="contain" />
 
           <TextInput
             label="Email"
             value={email}
             onChangeText={setEmail}
-            style={[styles.input,styles.shadowinput]}
+            style={[styles.input, styles.shadow]}
             keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
           />
           <TextInput
             label="Password"
             value={password}
             onChangeText={setPassword}
-            style={[styles.input,styles.shadowinput]}
+            style={[styles.input, styles.shadow]}
             secureTextEntry
+            autoCapitalize="none"
           />
-          <Button mode="contained" onPress={handleLogin} style={[styles.button, styles.shadowbutton]}>
+          <Button
+            mode="contained"
+            onPress={handleLogin}
+            loading={loading}
+            disabled={loading}
+            style={[styles.button, styles.shadow]}
+            contentStyle={{ height: 46 }}
+          >
             Log In
           </Button>
-          {error && <Paragraph style={{ color: "red", textAlign: "center" }}>{error}</Paragraph>}
-          <TouchableOpacity onPress={() => router.push("/(auth)/signup")}>
-            <Text style={{ color: "#1E90FF" }}>Don't have an account? Sign Up</Text>
+          {errorMsg && <Paragraph style={styles.error}>{errorMsg}</Paragraph>}
+          <TouchableOpacity onPress={() => router.push('/(auth)/signup')} style={styles.link}>
+            <Text style={styles.linkText}>Don&apos;t have an account? Sign Up</Text>
           </TouchableOpacity>
         </View>
       </TouchableWithoutFeedback>
     </KeyboardAvoidingView>
   );
-};
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: '#fff',
   },
   input: {
-    width: "100%",
-    marginBottom: 20,
-    backgroundColor:"#d3e4f7ff"
+    width: '100%',
+    marginBottom: 16,
+    backgroundColor: '#d3e4f7ff',
   },
   button: {
-    height:40,
-    width: "100%",
-    marginBottom: 20,
-    backgroundColor:"#4195f5ff",
+    width: '100%',
+    marginBottom: 16,
+    backgroundColor: '#4195f5ff',
+    borderRadius: 8,
   },
-  shadowbutton: {
-    elevation: 5, // For Android shadow
-    shadowColor: "#000", // iOS shadow color
-    shadowOffset: { width: 0, height: 4 }, // iOS shadow offset
-    shadowOpacity: 0.5, // iOS shadow opacity
-    shadowRadius: 4, // iOS shadow radius
-  },
-  shadowinput: {
-    elevation: 5, // For Android shadow
-    shadowColor: "#000", // iOS shadow color
-    shadowOffset: { width: 0, height: 4 }, // iOS shadow offset
-    shadowOpacity: 0.3, // iOS shadow opacity
-    shadowRadius: 4, // iOS shadow radius
+  shadow: {
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
   },
   error: {
-    color: "red",
-    textAlign: "center",
-  },
-  success: {
-    color: "green",
-    textAlign: "center",
+    color: '#D32F2F',
+    textAlign: 'center',
+    marginBottom: 10,
   },
   link: {
-    color: "#1E90FF",
-    marginTop: 20,
+    marginTop: 12,
   },
-  imagestyel :{
-    height: 100,
-    width: 100,
-    marginBottom: 100
-  }
+  linkText: {
+    color: '#1E90FF',
+    fontWeight: '600',
+  },
+  logo: {
+    height: 110,
+    width: 110,
+    marginBottom: 48,
+  },
 });
-
-
-export default Login;
