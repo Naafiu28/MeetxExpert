@@ -1,16 +1,29 @@
 import { createClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Use your actual Supabase URL and public key (either supabaseAnonKey or supabasePublishableKey)
-const supabaseUrl = 'https://kdtdvslrboxxchdzcfqd.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkdGR2c2xyYm94eGNoZHpjZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTgxMzU3MzEsImV4cCI6MjA3MzcxMTczMX0.G_40xlE3ZUL-i70HQYjCzXM5NWZtaMEtTZdtb9HTyI4'; // or `supabasePublishableKey`
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    storage: AsyncStorage,      // Store the session in AsyncStorage
-    autoRefreshToken: true,     // Auto refresh token when expired
-    persistSession: true,      // Persist session across app restarts
-    detectSessionInUrl: false, // Disable detecting session from URL (useful for web apps)
-  },
-});
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
+
+if (!isSupabaseConfigured) {
+  console.warn(
+    'Supabase environment variables are missing. Copy .env.example to .env and set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.'
+  );
+}
+
+// Provide non-empty placeholders only so createClient does not throw at import time before .env is configured.
+export const supabase = createClient(
+  supabaseUrl || 'https://placeholder.supabase.co',
+  supabaseAnonKey || 'placeholder-anon-key',
+  {
+    auth: {
+      storage: AsyncStorage,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: false,
+    },
+  }
+);
+
 export default supabase;
