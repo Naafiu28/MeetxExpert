@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meet Expert — Cross-Platform Mentoring &amp; AI Career App</title>
+  <style>
+    :root { --bg:#0b1020; --card:#131b31; --card2:#1a2544; --accent:#6366f1; --accent2:#22d3ee; --text:#e5e7eb; --muted:#94a3b8; --border:#273459; }
+    [data-theme="light"] { --bg:#f8fafc; --card:#ffffff; --card2:#f1f5f9; --text:#0f172a; --muted:#475569; --border:#e2e8f0; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; transition:background .2s,color .2s; }
+    .wrap { max-width:1140px; margin:0 auto; padding:24px; }
+    .hero { border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--card); margin-bottom:22px; }
+    .hero img { width:100%; display:block; max-height:260px; object-fit:cover; }
+    .hero-bar { padding:18px 22px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+    h1 { font-size:22px; color:var(--accent); }
+    .btn { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 13px; font-weight:700; cursor:pointer; text-decoration:none; font-size:13px; display:inline-block; }
+    .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--border); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-bottom:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    .card h3 { font-size:15px; margin-bottom:6px; color:var(--accent); }
+    .card p { font-size:13px; color:var(--muted); }
+    .ranks { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+    .rank { padding:6px 14px; border-radius:999px; font-size:13px; font-weight:700; border:1px solid var(--border); background:var(--card2); }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:18px; }
+    .panel img { width:100%; border-radius:10px; border:1px solid var(--border); margin-top:10px; }
+    footer { text-align:center; font-size:12px; color:var(--muted); margin-top:20px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <img src="assets/hero-banner.png" alt="Meet Expert" />
+      <div class="hero-bar">
+        <div>
+          <h1 id="tTitle">Meet Expert</h1>
+          <div id="tSub" style="font-size:13px;color:var(--muted)">Cross-Platform Expert Mentoring, Events, Real-Time Chat &amp; Gemini 2.5 Flash AI Career Assistant</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" onclick="toggleLang()" id="langBtn">বাংলা</button>
+          <button class="btn ghost" onclick="toggleTheme()" id="themeBtn">Light Mode</button>
+          <a class="btn" href="https://github.com/Naafiu28/MeetxExpert">View Source ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="card"><h3>Expo SDK 54 + React Native 0.81</h3><p>Single TypeScript codebase targeting Android, iOS, and Web via Expo Router v6.</p></div>
+      <div class="card"><h3>Supabase Realtime &amp; RLS</h3><p>Auth, PostgreSQL with Row Level Security, Storage cover uploads &amp; WebSocket 1-on-1 chat.</p></div>
+      <div class="card"><h3>Meet AI (Gemini 2.5 Flash)</h3><p>Multi-turn career guidance chatbot with structured roadmap and interview advice.</p></div>
+      <div class="card"><h3>KYC &amp; Moderation</h3><p>Expert verification submissions, live face capture, and admin review &amp; reports panels.</p></div>
+    </div>
+
+    <section class="panel">
+      <h2 id="tRank" style="font-size:16px;color:var(--accent)">Gamified Mentor Rank Progression</h2>
+      <div class="ranks">
+        <span class="rank">🥉 Bronze</span>
+        <span class="rank">🥈 Silver</span>
+        <span class="rank">🥇 Gold</span>
+        <span class="rank">💎 Diamond</span>
+        <span class="rank">👑 Conqueror</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 id="tPreview" style="font-size:16px;color:var(--accent)">App Preview</h2>
+      <img src="assets/app-showcase.png" alt="Meet Expert App Showcase" />
+    </section>
+
+    <section class="panel">
+      <h2 id="tArch" style="font-size:16px;color:var(--accent)">System Architecture</h2>
+      <img src="assets/architecture.png" alt="Meet Expert System Architecture" />
+    </section>
+
+    <footer>Meet Expert Live Showcase (GitHub Pages) • EN / BN &amp; Dark / Light Preview • MIT License • Naafiu28</footer>
+  </div>
+
+  <script>
+    let bn = false;
+    window.toggleLang = () => {
+      bn = !bn;
+      tTitle.textContent = bn ? "মিট এক্সপার্ট (Meet Expert)" : "Meet Expert";
+      tSub.textContent = bn
+        ? "ক্রস-প্ল্যাটফর্ম মেন্টরিং, ইভেন্ট, রিয়েল-টাইম চ্যাট এবং Gemini 2.5 Flash AI ক্যারিয়ার অ্যাসিস্ট্যান্ট"
+        : "Cross-Platform Expert Mentoring, Events, Real-Time Chat & Gemini 2.5 Flash AI Career Assistant";
+      tRank.textContent = bn ? "র‍্যাংক প্রগ্রেশন সিস্টেম" : "Gamified Mentor Rank Progression";
+      tPreview.textContent = bn ? "অ্যাপ প্রিভিউ" : "App Preview";
+      tArch.textContent = bn ? "সিস্টেম আর্কিটেকচার" : "System Architecture";
+      langBtn.textContent = bn ? "English" : "বাংলা";
+    };
+    window.toggleTheme = () => {
+      const light = document.body.getAttribute("data-theme") === "light";
+      document.body.setAttribute("data-theme", light ? "dark" : "light");
+      themeBtn.textContent = light ? "Light Mode" : "Dark Mode";
+    };
+  </script>
+</body>
+</html>

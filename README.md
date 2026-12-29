@@ -16,7 +16,7 @@
 [![Gemini 2.5 Flash](assets/badges/gemini.svg)](https://ai.google.dev/)
 [![Language: EN / BN](assets/badges/i18n.svg)](#-localization--theming)
 
-**[Features](#-key-features)** • **[App Preview](#-app-preview)** • **[Architecture](#-system-architecture)** • **[Quick Start](#-quick-start)** • **[Database Setup](#-database-setup)** • **[Release Notes](https://github.com/Naafiu28/Meet-Expert/releases/tag/v1.0.0)** • **[Contributing](CONTRIBUTING.md)** • **[Security](SECURITY.md)**
+**[Live Showcase (GitHub Pages) ↗](https://naafiu28.github.io/MeetxExpert/)** • **[Features](#-key-features)** • **[App Preview](#-app-preview)** • **[Architecture](#-system-architecture)** • **[Quick Start](#-quick-start)** • **[Database Setup](#-database-setup)** • **[Release Notes](https://github.com/Naafiu28/Meet-Expert/releases/tag/v1.0.0)** • **[Contributing](CONTRIBUTING.md)** • **[Security](SECURITY.md)**
 
 </div>
 
