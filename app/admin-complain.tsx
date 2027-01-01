@@ -48,7 +48,7 @@ export default function AdminComplaintsScreen() {
 
   const handleAction = async (id: string, action: 'resolved' | 'rejected') => {
     setLoading(true);
-    const { error } = await supabase.from('reports').update({ status: action }).eq('id', id);
+    const { error } = await supabase.rpc('decide_report', { report: id, decision: action });
     setLoading(false);
 
     if (error) {
