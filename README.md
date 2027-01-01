@@ -1,31 +1,55 @@
 <div align="center">
 
-![Meet Expert — Expert Mentoring, Events & AI Career Assistant](assets/images/hero-banner.png)
-
 # Meet Expert
 
-**Cross-Platform Expert Mentoring, Events, Real-Time Consultation & AI Career Assistant**
+**A mentoring marketplace for phones: find someone who knows the thing, ask for a chat, pay in coins, rate them afterwards.**
 
-[![CI](https://github.com/Naafiu28/Meet-Expert/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Naafiu28/Meet-Expert/actions/workflows/ci.yml)
-[![Release](assets/badges/release.svg)](https://github.com/Naafiu28/Meet-Expert/releases/latest)
-[![License: MIT](assets/badges/license.svg)](LICENSE)
-[![Expo SDK 54](assets/badges/expo.svg)](https://expo.dev/)
-[![React Native 0.81](assets/badges/react-native.svg)](https://reactnative.dev/)
-[![TypeScript 5.9](assets/badges/typescript.svg)](https://www.typescriptlang.org/)
-[![Supabase](assets/badges/supabase.svg)](https://supabase.com/)
-[![Gemini 2.5 Flash](assets/badges/gemini.svg)](https://ai.google.dev/)
-[![Language: EN / BN](assets/badges/i18n.svg)](#-localization--theming)
+React Native 0.81 &middot; Expo SDK 54 &middot; Expo Router &middot; Supabase &middot; TypeScript &middot; Gemini
 
-**[Live Showcase (GitHub Pages) ↗](https://naafiu28.github.io/MeetxExpert/)** • **[Features](#-key-features)** • **[App Preview](#-app-preview)** • **[Architecture](#-system-architecture)** • **[Quick Start](#-quick-start)** • **[Database Setup](#-database-setup)** • **[Release Notes](https://github.com/Naafiu28/Meet-Expert/releases/tag/v1.0.0)** • **[Contributing](CONTRIBUTING.md)** • **[Security](SECURITY.md)**
+**[What it is and what went wrong ↗](https://naafiu28.github.io/MeetxExpert/)**
 
 </div>
 
 ---
 
-**Meet Expert** is a full-featured cross-platform mobile application built with **React Native**, **Expo Router (SDK 54)**, **Supabase**, and **Google Gemini 2.5 Flash**. It connects learners and professionals with verified industry experts for 1-on-1 consultations, community mentoring events, real-time messaging, gamified rankings, and AI-powered career guidance.
+## A phone app cannot keep a secret
 
-> [!NOTE]
-> **Security First:** All Supabase and Gemini credentials are loaded from environment variables (`.env` / `EXPO_PUBLIC_*`) and are never hardcoded in source control. Copy [`.env.example`](.env.example) to `.env` before launching the app.
+Supabase works by giving the app a key and letting it talk to the database directly. That key ships inside the app, so everybody who installs it has it. Every rule that matters has to be written in the database, where the app cannot reach it.
+
+Version 1 had one rule for profiles: *a user may update their own row*. A row has columns, and three of them were `is_admin`, `is_verified` and `coins`.
+
+The same attempts, run as an ordinary signed-in user against both versions of [`supabase/schema.sql`](supabase/schema.sql) on a real PostgreSQL:
+
+| Attempt | Version 1 | Now |
+| :--- | :--- | :--- |
+| Set your own `is_admin` | **allowed** | refused |
+| Set your own `is_verified` | **allowed** | refused |
+| Give yourself 999,999 coins | **allowed** | refused |
+| Give yourself a 5-star rating | **allowed** | refused |
+| Read your own chat | **broken**, 0 of 2 messages | works |
+| Read a chat you are not in | refused | refused |
+
+The fifth row is the other half of it. Row level security was switched on for `chat_messages` and no policy was ever written for it, which does not lock a table down — it closes it. Nobody could read or send a message. The chat, which is the point of the app, did not work at all.
+
+### What changed
+
+- **Columns, not just rows.** A policy can say which rows may be updated, not which columns, so `update` on `public.users` is revoked and granted back column by column. `is_admin`, `is_verified`, `coins`, `rating` and `total_reviews` are not in that list.
+- **Coins move through one function.** `add_coins(package)` looks the package up in the database and adds that many coins to whoever is signed in. The app used to read the balance, add to it locally and write it back, which loses a concurrent top-up and trusts a number the client chose.
+- **Admin decisions are checked server-side.** `decide_verification` and `decide_report` check `is_admin()` themselves. The old admin screen wrote `is_verified` straight into the users table, which an ordinary user could also have done, and which no policy allowed a real admin to do.
+- **Ratings are computed by the database** from the reviews, by trigger, rather than sent by whoever is looking.
+- **Notifications are written by triggers**, so nobody can put a notification in somebody else's list.
+- **Every table with row level security on has a policy behind it.** A test fails if one does not.
+
+### Checking it yourself
+
+```bash
+pip install pytest
+TEST_DATABASE_URL=postgresql://postgres@localhost/postgres pytest tests/test_policies.py
+```
+
+21 tests. They load the real schema into a real PostgreSQL, become an ordinary signed-in user, and try. [`tests/README.md`](tests/README.md) explains the Supabase pieces the harness supplies. CI runs them on every push, along with `tsc --noEmit` over the app.
+
+> **No payment provider is connected.** The coin top-up adds coins without taking money, and the screen says so. Wire a provider's webhook up to `add_coins` before taking anybody's.
 
 ---
 
@@ -77,7 +101,7 @@
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/Naafiu28/Meet-Expert.git
+git clone https://github.com/Naafiu28/MeetxExpert.git
 cd Meet-Expert
 npm install --legacy-peer-deps
 ```

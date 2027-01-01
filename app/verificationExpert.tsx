@@ -95,6 +95,7 @@ export default function VerificationScreen() {
 
       const { error: dbError } = await supabase.from('verification_requests').insert({
         user_id: user.id,
+        document_url: nidUrl,
         nid_image_path: nidUrl,
         live_image_path: faceUrl,
         doc_image_path: docUrl,

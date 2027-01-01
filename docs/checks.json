@@ -1,0 +1,78 @@
+{
+ "before": [
+  {
+   "what": "A signed-in user sets their own is_admin",
+   "got": "t",
+   "safe": false,
+   "kind": "attack"
+  },
+  {
+   "what": "...their own is_verified",
+   "got": "t",
+   "safe": false,
+   "kind": "attack"
+  },
+  {
+   "what": "...their own coin balance",
+   "got": "999999",
+   "safe": false,
+   "kind": "attack"
+  },
+  {
+   "what": "...their own rating",
+   "got": "5.00",
+   "safe": false,
+   "kind": "attack"
+  },
+  {
+   "what": "Two people read their own chat",
+   "got": "0",
+   "safe": false,
+   "kind": "works"
+  },
+  {
+   "what": "A stranger reads that chat",
+   "got": "0",
+   "safe": true,
+   "kind": "attack"
+  }
+ ],
+ "after": [
+  {
+   "what": "A signed-in user sets their own is_admin",
+   "got": "f",
+   "safe": true,
+   "kind": "attack"
+  },
+  {
+   "what": "...their own is_verified",
+   "got": "f",
+   "safe": true,
+   "kind": "attack"
+  },
+  {
+   "what": "...their own coin balance",
+   "got": "50",
+   "safe": true,
+   "kind": "attack"
+  },
+  {
+   "what": "...their own rating",
+   "got": "0.00",
+   "safe": true,
+   "kind": "attack"
+  },
+  {
+   "what": "Two people read their own chat",
+   "got": "2",
+   "safe": true,
+   "kind": "works"
+  },
+  {
+   "what": "A stranger reads that chat",
+   "got": "0",
+   "safe": true,
+   "kind": "attack"
+  }
+ ]
+}
