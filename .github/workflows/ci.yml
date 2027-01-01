@@ -1,32 +1,61 @@
-name: CI
+name: Tests
 
 on:
   push:
     branches: [master, main]
   pull_request:
-    branches: [master, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  typecheck-and-validate:
+  app:
+    name: The app compiles
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
-      - name: Validate JSON configs
-        run: |
-          node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log('package.json OK');"
-          node -e "JSON.parse(require('fs').readFileSync('app.json','utf8')); console.log('app.json OK');"
-          node -e "JSON.parse(require('fs').readFileSync('tsconfig.json','utf8')); console.log('tsconfig.json OK');"
-
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund --legacy-peer-deps
-
-      - name: TypeScript type check
+          node-version: 20
+          cache: npm
+      - run: npm install --no-audit --no-fund --legacy-peer-deps
+      - name: Every config file still parses
+        run: node -e "for (const f of ['package.json','app.json','tsconfig.json']) { JSON.parse(require('fs').readFileSync(f,'utf8')); console.log(f, 'ok'); }"
+      - name: TypeScript
         run: npx tsc --noEmit
+      - name: Nothing secret was committed
+        run: |
+          if git ls-files | grep -qx '.env'; then echo "a .env file is committed"; exit 1; fi
+          if grep -rInE 'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}' --include='*.ts' --include='*.tsx' --include='*.json' --include='*.md' . ; then
+            echo "that looks like a Supabase key in the repository"; exit 1
+          fi
+          echo "clean"
+
+  backend:
+    name: The database rules hold
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+        ports: ['5432:5432']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install --quiet pytest
+      - run: sudo apt-get update -qq && sudo apt-get install -qq postgresql-client > /dev/null
+      - name: Try the policies on a real PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          PGPASSWORD: postgres
+        run: pytest tests/test_policies.py -v

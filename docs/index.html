@@ -1,98 +1,152 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Meet Expert — Cross-Platform Mentoring &amp; AI Career App</title>
-  <style>
-    :root { --bg:#0b1020; --card:#131b31; --card2:#1a2544; --accent:#6366f1; --accent2:#22d3ee; --text:#e5e7eb; --muted:#94a3b8; --border:#273459; }
-    [data-theme="light"] { --bg:#f8fafc; --card:#ffffff; --card2:#f1f5f9; --text:#0f172a; --muted:#475569; --border:#e2e8f0; }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; transition:background .2s,color .2s; }
-    .wrap { max-width:1140px; margin:0 auto; padding:24px; }
-    .hero { border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--card); margin-bottom:22px; }
-    .hero img { width:100%; display:block; max-height:260px; object-fit:cover; }
-    .hero-bar { padding:18px 22px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
-    h1 { font-size:22px; color:var(--accent); }
-    .btn { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 13px; font-weight:700; cursor:pointer; text-decoration:none; font-size:13px; display:inline-block; }
-    .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--border); }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; margin-bottom:20px; }
-    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
-    .card h3 { font-size:15px; margin-bottom:6px; color:var(--accent); }
-    .card p { font-size:13px; color:var(--muted); }
-    .ranks { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
-    .rank { padding:6px 14px; border-radius:999px; font-size:13px; font-weight:700; border:1px solid var(--border); background:var(--card2); }
-    .panel { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:18px; }
-    .panel img { width:100%; border-radius:10px; border:1px solid var(--border); margin-top:10px; }
-    footer { text-align:center; font-size:12px; color:var(--muted); margin-top:20px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meet Expert: a mentoring app, and the rules behind it</title>
+<meta name="description" content="A React Native mentoring marketplace on Supabase. Anyone can read a mobile app's key, so the rules have to live in the database. Here is what went wrong and what the tests now check.">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="preload" href="fonts/instrument.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Instrument; src: url(fonts/instrument.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: Mono; src: url(fonts/mono.woff2) format('woff2'); font-weight: 400 700; font-display: swap; }
+:root {
+  --ink: #221a2e; --soft: #5b5068; --paper: #f6f3ee; --card: #fff; --line: #ddd4cc;
+  --hole: #a4231b; --hole-soft: #fae6e3; --shut: #1c6648; --shut-soft: #e0efe7; --mark: #6b4ea8;
+  --text: Instrument, system-ui, sans-serif; --code: Mono, ui-monospace, Consolas, monospace;
+  --side: clamp(1.1rem, 4.5vw, 4.5rem);
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { font: 400 1.0625rem/1.6 var(--text); color: var(--ink); background: var(--paper); }
+a { color: inherit; text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+h1, h2, h3 { line-height: 1.05; font-weight: 700; text-wrap: balance; letter-spacing: -.02em; }
+h2 { font-size: clamp(1.6rem, 1.15rem + 1.9vw, 2.4rem); }
+header { display: flex; flex-wrap: wrap; gap: .3rem 2rem; align-items: baseline; justify-content: space-between; padding: 1.1rem var(--side); }
+.name { font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; font-size: .97rem; }
+section { padding: clamp(2.4rem, 6vh, 4.5rem) var(--side); }
+section p { max-width: 64ch; }
+.hero h1 { font-size: clamp(2rem, 1.2rem + 3vw, 3.6rem); max-width: 17ch; }
+.hero p { margin-top: 1.2rem; font-size: 1.08rem; }
+.hero .what { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: .45rem; }
+.hero .what span { font: 600 .88rem/1 var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 2px; padding: .55em .75em; }
+.why { background: var(--card); }
+.why p + p { margin-top: 1rem; }
+.why .key { font-family: var(--code); font-size: .95rem; background: var(--paper); padding: .1em .35em; }
+table { border-collapse: collapse; width: 100%; max-width: 54rem; margin-top: 1.6rem; font-size: .98rem; }
+caption { text-align: left; font-weight: 700; padding-bottom: .6rem; }
+th, td { text-align: left; padding: .65rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-size: .85rem; letter-spacing: .03em; color: var(--soft); }
+td.state { font: 700 .9rem/1.3 var(--text); white-space: nowrap; }
+td.state.hole { color: var(--hole); background: var(--hole-soft); }
+td.state.shut { color: var(--shut); background: var(--shut-soft); }
+td.state small { display: block; font: 400 .82rem/1.4 var(--code); color: inherit; opacity: .75; }
+.screens { background: var(--ink); color: var(--paper); }
+.screens ul { list-style: none; padding: 0; margin-top: 1.6rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.2rem clamp(1.5rem, 4vw, 3rem); }
+.screens li { max-width: 34ch; }
+.screens b { display: block; font-size: 1.05rem; }
+.screens span { display: block; margin-top: .25rem; font-size: .93rem; color: #b9aec6; }
+.screens a { color: #d3bdff; }
+pre { margin-top: 1.1rem; padding: 1rem 1.1rem; background: var(--card); border: 1px solid var(--line); overflow-x: auto; font: 400 .88rem/1.7 var(--code); max-width: 54rem; }
+code { font-family: var(--code); }
+.run p { margin-top: 1rem; }
+footer { padding: 2.4rem var(--side) 3.4rem; border-top: 1px solid var(--line); font-size: .93rem; color: var(--soft); }
+footer p { max-width: 70ch; }
+footer p + p { margin-top: .6rem; }
+@media (max-width: 40rem) { th, td { padding: .55rem .5rem; } }
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <section class="hero">
-      <img src="assets/hero-banner.png" alt="Meet Expert" />
-      <div class="hero-bar">
-        <div>
-          <h1 id="tTitle">Meet Expert</h1>
-          <div id="tSub" style="font-size:13px;color:var(--muted)">Cross-Platform Expert Mentoring, Events, Real-Time Chat &amp; Gemini 2.5 Flash AI Career Assistant</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn ghost" onclick="toggleLang()" id="langBtn">বাংলা</button>
-          <button class="btn ghost" onclick="toggleTheme()" id="themeBtn">Light Mode</button>
-          <a class="btn" href="https://github.com/Naafiu28/MeetxExpert">View Source ↗</a>
-        </div>
-      </div>
-    </section>
+<header id="top">
+  <a class="name" href="#top">Meet Expert</a>
+  <nav aria-label="This page">
+    <a href="#rules">Where the rules live</a>
+    <a href="#screens">The app</a>
+    <a href="#run">Run it</a>
+    <a href="https://github.com/Naafiu28/MeetxExpert">Code</a>
+  </nav>
+</header>
 
-    <div class="grid">
-      <div class="card"><h3>Expo SDK 54 + React Native 0.81</h3><p>Single TypeScript codebase targeting Android, iOS, and Web via Expo Router v6.</p></div>
-      <div class="card"><h3>Supabase Realtime &amp; RLS</h3><p>Auth, PostgreSQL with Row Level Security, Storage cover uploads &amp; WebSocket 1-on-1 chat.</p></div>
-      <div class="card"><h3>Meet AI (Gemini 2.5 Flash)</h3><p>Multi-turn career guidance chatbot with structured roadmap and interview advice.</p></div>
-      <div class="card"><h3>KYC &amp; Moderation</h3><p>Expert verification submissions, live face capture, and admin review &amp; reports panels.</p></div>
+<main>
+  <section class="hero">
+    <h1>A mentoring app, and the rules nobody can argue with</h1>
+    <p>Meet Expert puts people who want to learn something in touch with people who know it. You find an expert, ask for a chat, pay in coins, and rate them afterwards. It runs on React Native and Expo, with Supabase behind it.</p>
+    <div class="what">
+      <span>React Native 0.81</span><span>Expo SDK 54</span><span>Expo Router</span><span>Supabase</span><span>PostgreSQL</span><span>TypeScript</span><span>Gemini</span>
     </div>
+  </section>
 
-    <section class="panel">
-      <h2 id="tRank" style="font-size:16px;color:var(--accent)">Gamified Mentor Rank Progression</h2>
-      <div class="ranks">
-        <span class="rank">🥉 Bronze</span>
-        <span class="rank">🥈 Silver</span>
-        <span class="rank">🥇 Gold</span>
-        <span class="rank">💎 Diamond</span>
-        <span class="rank">👑 Conqueror</span>
-      </div>
-    </section>
+  <section id="rules" class="why">
+    <h2>A phone app cannot keep a secret</h2>
+    <p>Supabase works by giving the app a key and letting it talk to the database directly. That key ships inside the app, so anyone who installs it has it. Every rule that matters therefore has to be written in the database, where the app cannot reach it — not in the screens, which anyone can skip past.</p>
+    <p>Version 1 had one rule for profiles: <span class="key">a user may update their own row</span>. That sounds right. But a row has columns, and three of them were <span class="key">is_admin</span>, <span class="key">is_verified</span> and <span class="key">coins</span>.</p>
+    <p>Below is the same set of attempts run against both versions of <a href="https://github.com/Naafiu28/MeetxExpert/blob/master/supabase/schema.sql">the schema</a>, on a real PostgreSQL, as an ordinary signed-in user. Nothing here is a mock-up: it is the output of <a href="https://github.com/Naafiu28/MeetxExpert/blob/master/tests/test_policies.py">the test suite</a>.</p>
+    <table>
+      <caption>What an ordinary signed-in user could do</caption>
+      <thead><tr><th scope="col">Attempt</th><th scope="col">Version 1</th><th scope="col">Now</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p style="margin-top:1.4rem">The last two rows are the other half of it. Row level security was switched on for the messages table and no policy was ever written for it, which does not lock a table down — it closes it completely. Nobody could read or send a message. The chat, which is what the whole app is for, did not work at all.</p>
+  </section>
 
-    <section class="panel">
-      <h2 id="tPreview" style="font-size:16px;color:var(--accent)">App Preview</h2>
-      <img src="assets/app-showcase.png" alt="Meet Expert App Showcase" />
-    </section>
+  <section id="screens" class="screens">
+    <h2>What is in it</h2>
+    <ul>
+      <li><b>Find an expert</b><span>Browse by skill and interest, see ratings built from real reviews, and ask for a chat.</span></li>
+      <li><b>Chat</b><span>One room per pair, with the request accepted before it opens. Only the two people in it can read it.</span></li>
+      <li><b>Coins</b><span>A wallet for paying for time. The balance only ever moves through two database functions, so the app cannot set it.</span></li>
+      <li><b>Become verified</b><span>Send identity documents; an admin approves or rejects. The decision is a database function that checks who is asking.</span></li>
+      <li><b>Events</b><span>Create and find mentoring events on a map.</span></li>
+      <li><b>Meet AI</b><span>A career assistant built on Gemini.</span></li>
+      <li><b>Reviews and reports</b><span>Rate an expert, or report a conversation. Ratings are recomputed by the database from the reviews themselves.</span></li>
+      <li><b>English and Bangla</b><span>Both, with a light and a dark theme.</span></li>
+    </ul>
+  </section>
 
-    <section class="panel">
-      <h2 id="tArch" style="font-size:16px;color:var(--accent)">System Architecture</h2>
-      <img src="assets/architecture.png" alt="Meet Expert System Architecture" />
-    </section>
+  <section id="run" class="run">
+    <h2>Run it</h2>
+    <pre><code>git clone https://github.com/Naafiu28/MeetxExpert
+cd MeetxExpert
+npm install
+cp .env.example .env          # your own Supabase project and Gemini key
+npx expo start</code></pre>
+    <p>Paste <code>supabase/schema.sql</code> into the Supabase SQL editor to set the backend up. To check the rules yourself, against any PostgreSQL:</p>
+    <pre><code>pip install pytest
+TEST_DATABASE_URL=postgresql://postgres@localhost/postgres pytest tests/test_policies.py</code></pre>
+  </section>
+</main>
 
-    <footer>Meet Expert Live Showcase (GitHub Pages) • EN / BN &amp; Dark / Light Preview • MIT License • Naafiu28</footer>
-  </div>
+<footer>
+  <p>A Final Year Design Project. The app is not published to any store, and the backend in the repository is a schema, not a running service — you point it at a Supabase project of your own.</p>
+  <p>No payment provider is connected. The coin top-up adds coins without taking money, and says so on the screen. Typefaces: Instrument Sans and Red Hat Mono. MIT licence.</p>
+</footer>
 
-  <script>
-    let bn = false;
-    window.toggleLang = () => {
-      bn = !bn;
-      tTitle.textContent = bn ? "মিট এক্সপার্ট (Meet Expert)" : "Meet Expert";
-      tSub.textContent = bn
-        ? "ক্রস-প্ল্যাটফর্ম মেন্টরিং, ইভেন্ট, রিয়েল-টাইম চ্যাট এবং Gemini 2.5 Flash AI ক্যারিয়ার অ্যাসিস্ট্যান্ট"
-        : "Cross-Platform Expert Mentoring, Events, Real-Time Chat & Gemini 2.5 Flash AI Career Assistant";
-      tRank.textContent = bn ? "র‍্যাংক প্রগ্রেশন সিস্টেম" : "Gamified Mentor Rank Progression";
-      tPreview.textContent = bn ? "অ্যাপ প্রিভিউ" : "App Preview";
-      tArch.textContent = bn ? "সিস্টেম আর্কিটেকচার" : "System Architecture";
-      langBtn.textContent = bn ? "English" : "বাংলা";
-    };
-    window.toggleTheme = () => {
-      const light = document.body.getAttribute("data-theme") === "light";
-      document.body.setAttribute("data-theme", light ? "dark" : "light");
-      themeBtn.textContent = light ? "Light Mode" : "Dark Mode";
-    };
-  </script>
+<script type="module">
+const table = document.querySelector('tbody');
+const found = await (await fetch('checks.json')).json();
+const cell = (row) => {
+  const td = document.createElement('td');
+  td.className = `state ${row.safe ? 'shut' : 'hole'}`;
+  const done = row.kind === 'works' ? (row.safe ? 'Works' : 'Broken') : (row.safe ? 'Refused' : 'Allowed');
+  td.append(done);
+  const small = document.createElement('small');
+  small.textContent = row.kind === 'works' ? `${row.got} of 2 messages` : `left as ${row.got}`;
+  td.append(small);
+  return td;
+};
+for (let i = 0; i < found.before.length; i++) {
+  const tr = document.createElement('tr');
+  const th = document.createElement('th');
+  th.scope = 'row';
+  th.style.fontWeight = '400';
+  th.textContent = found.before[i].what;
+  tr.append(th, cell(found.before[i]), cell(found.after[i]));
+  table.append(tr);
+}
+document.documentElement.dataset.ready = '';
+</script>
 </body>
 </html>

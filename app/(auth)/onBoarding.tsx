@@ -53,7 +53,7 @@ async function upsertVocabAndLink(
   if (!items.length) return;
   const { data: rows, error } = await supabase
     .from(table)
-    .upsert(items, { onConflict: 'name' })
+    .upsert(items, { onConflict: 'name', ignoreDuplicates: true })
     .select('id,name');
   if (error) throw error;
 
@@ -63,7 +63,7 @@ async function upsertVocabAndLink(
       : { user_id: userId, interest_id: r.id }
   );
   if (linkRows.length) {
-    const { error: linkErr } = await supabase.from(linkTable).upsert(linkRows);
+    const { error: linkErr } = await supabase.from(linkTable).upsert(linkRows, { ignoreDuplicates: true });
     if (linkErr) throw linkErr;
   }
 }

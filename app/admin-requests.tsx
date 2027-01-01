@@ -45,19 +45,14 @@ export default function AdminRequestsScreen() {
     fetchRequests();
   }, []);
 
-  const updateStatus = async (id: number, userId: string, newStatus: 'approved' | 'rejected') => {
-    const { error } = await supabase
-      .from('verification_requests')
-      .update({ status: newStatus })
-      .eq('id', id);
+  const updateStatus = async (id: number, _userId: string, newStatus: 'approved' | 'rejected') => {
+    // decide_verification() checks that the caller really is an admin, sets the status
+    // and marks the user verified in one go. The app cannot do either on its own.
+    const { error } = await supabase.rpc('decide_verification', { request: id, decision: newStatus });
 
     if (error) {
-      Alert.alert('Error', 'Could not update status.');
+      Alert.alert('Error', error.message || 'Could not update status.');
       return;
-    }
-
-    if (newStatus === 'approved' && userId) {
-      await supabase.from('users').update({ is_verified: true }).eq('id', userId);
     }
 
     Alert.alert('Success', `Request ${newStatus}!`);

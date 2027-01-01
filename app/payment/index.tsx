@@ -6,24 +6,41 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../lib/superbase';
 import { useAuth } from '../lib/AuthProvid';
 
-const COIN_PACKAGES = [
-  { coins: 100, price: 1.99, label: 'Starter', isPopular: false },
-  { coins: 500, price: 4.99, label: 'Popular', isPopular: true },
-  { coins: 1000, price: 8.99, label: 'Pro', isPopular: false },
+// Shown while the real list loads from the database. add_coins() works from its own
+// copy, so nothing here can talk the server into a bigger top-up.
+type CoinPackage = { id: string; coins: number; price: number; label: string };
+
+const FALLBACK_PACKAGES: CoinPackage[] = [
+  { id: 'starter', coins: 100, price: 1.99, label: 'Starter' },
+  { id: 'popular', coins: 500, price: 4.99, label: 'Popular' },
+  { id: 'pro', coins: 1000, price: 8.99, label: 'Pro' },
 ];
 
 export default function PaymentScreen() {
   const router = useRouter();
   const { session } = useAuth();
-  const [selectedCoins, setSelectedCoins] = useState(500);
+  const [packages, setPackages] = useState<CoinPackage[]>(FALLBACK_PACKAGES);
+  const [selectedId, setSelectedId] = useState('popular');
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [balance, setBalance] = useState(0);
   const [processing, setProcessing] = useState(false);
 
-  const selectedPkg = COIN_PACKAGES.find((p) => p.coins === selectedCoins) ?? COIN_PACKAGES[1];
+  const selectedPkg = packages.find((p) => p.id === selectedId) ?? packages[0];
   const subtotal = selectedPkg.price;
   const tax = Math.round(subtotal * 0.05 * 100) / 100;
   const total = Math.round((subtotal + tax) * 100) / 100;
+
+  useEffect(() => {
+    supabase
+      .from('coin_packages')
+      .select('id, coins, price_usd, label')
+      .order('coins')
+      .then(({ data }) => {
+        if (data?.length) {
+          setPackages(data.map((row: any) => ({ id: row.id, coins: row.coins, price: Number(row.price_usd), label: row.label })));
+        }
+      });
+  }, []);
 
   useEffect(() => {
     const userId = session?.user?.id;
@@ -46,17 +63,16 @@ export default function PaymentScreen() {
 
     setProcessing(true);
     try {
-      const nextBalance = balance + selectedPkg.coins;
-      const { error } = await supabase
-        .from('users')
-        .update({ coins: nextBalance })
-        .eq('id', session.user.id);
+      // The app never writes the balance. add_coins() looks the package up in the
+      // database, adds that many coins to whoever is signed in, and returns the new
+      // total. There is no money in this yet: a real payment provider has to call it.
+      const { data: newBalance, error } = await supabase.rpc('add_coins', { package: selectedPkg.id });
 
       if (error) throw error;
-      setBalance(nextBalance);
+      if (typeof newBalance === 'number') setBalance(newBalance);
       Alert.alert(
-        'Payment Successful',
-        `${selectedPkg.coins} Coins added to your wallet (demo top-up via ${paymentMethod.toUpperCase()}).`
+        'Top-up complete',
+        `${selectedPkg.coins} coins added. No payment was taken — ${paymentMethod.toUpperCase()} is not wired up yet.`
       );
     } catch (e: any) {
       Alert.alert('Payment Error', e?.message ?? 'Could not complete payment.');
@@ -88,19 +104,19 @@ export default function PaymentScreen() {
 
         <Text style={styles.sectionTitle}>Select Package</Text>
         <View style={styles.packagesGrid}>
-          {COIN_PACKAGES.map((pkg) => (
+          {packages.map((pkg) => (
             <TouchableOpacity
-              key={pkg.coins}
-              style={[styles.pkgCard, selectedCoins === pkg.coins && styles.selectedPkg]}
-              onPress={() => setSelectedCoins(pkg.coins)}
+              key={pkg.id}
+              style={[styles.pkgCard, selectedId === pkg.id && styles.selectedPkg]}
+              onPress={() => setSelectedId(pkg.id)}
             >
-              {pkg.isPopular && (
+              {pkg.id === 'popular' && (
                 <View style={styles.popularTag}>
                   <Text style={styles.popularText}>BEST</Text>
                 </View>
               )}
               <Text
-                style={[styles.coinsText, selectedCoins === pkg.coins && { color: '#1565C0' }]}
+                style={[styles.coinsText, selectedId === pkg.id && { color: '#1565C0' }]}
               >
                 {pkg.coins}
               </Text>
