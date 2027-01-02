@@ -42,7 +42,13 @@ def db():
     name = f"meet_{uuid.uuid4().hex[:10]}"
     made = psql(f'create database "{name}"', DSN)
     if made.returncode:
-        pytest.skip(f"no PostgreSQL to test against: {made.stderr.strip()}")
+        # Skipping is right on a laptop with no PostgreSQL. On a build server it
+        # is not: every test below would be skipped, the job would report green,
+        # and nobody would learn that the security rules went unchecked.
+        reason = f"no PostgreSQL to test against: {made.stderr.strip()}"
+        if os.environ.get("CI"):
+            pytest.fail(f"{reason}\nThese tests are the only thing standing behind the database rules, so a build server must run them.")
+        pytest.skip(reason)
     database = Database(name)
     for path in (ROOT / "tests" / "harness.sql", ROOT / "supabase" / "schema.sql", ROOT / "tests" / "grants.sql"):
         loaded = subprocess.run(["psql", database.url, "-v", "ON_ERROR_STOP=1", "-q", "-f", str(path)], capture_output=True, text=True)
