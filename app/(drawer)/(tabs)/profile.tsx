@@ -27,8 +27,8 @@ import {
   Icon,
 } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuth } from '../../lib/AuthProvid';
-import { supabase } from '../../lib/superbase';
+import { useAuth } from '../../lib/AuthProvider';
+import { supabase } from '../../lib/supabase';
 import PaymentModal from '../../../component/PaymentModal';
 import RankModal from '../../../component/RankModal';
 

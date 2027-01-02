@@ -1,6 +1,6 @@
 import { PropsWithChildren, createContext, useContext, useEffect, useState } from 'react';
 import { Session } from '@supabase/supabase-js';
-import supabase from './superbase';
+import supabase from './supabase';
 
 type AuthData = {
   session: Session | null;

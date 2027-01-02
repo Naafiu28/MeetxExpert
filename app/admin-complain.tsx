@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Appbar, Badge, Button, Divider } from 'react-native-paper';
-import { supabase } from './lib/superbase';
+import { supabase } from './lib/supabase';
 
 export default function AdminComplaintsScreen() {
   const router = useRouter();

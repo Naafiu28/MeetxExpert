@@ -11,8 +11,8 @@ import {
 import { Text, TextInput, Button, Appbar } from 'react-native-paper';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { supabase } from './lib/superbase';
-import { useAuth } from './lib/AuthProvid';
+import { supabase } from './lib/supabase';
+import { useAuth } from './lib/AuthProvider';
 
 const REASONS = [
   'Technical Failure (caused by Expert or Platform)',

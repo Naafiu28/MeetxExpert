@@ -18,8 +18,8 @@ import {
 } from 'react-native';
 import Onboarding from 'react-native-onboarding-swiper';
 import LottieView from 'lottie-react-native';
-import { supabase } from '../lib/superbase';
-import { useAuth } from '../lib/AuthProvid';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../lib/AuthProvider';
 
 const uniq = (arr: string[]) => Array.from(new Set(arr.map((s) => s.trim()).filter(Boolean)));
 
@@ -383,7 +383,7 @@ export default function OnboardingSwiper() {
           image: (
             <View style={{ marginTop: 60 }}>
               <LottieView
-                source={require('../../assets/animation/Teamwork productivy.json')}
+                source={require('../../assets/animation/Teamwork productivity.json')}
                 autoPlay
                 loop
                 style={styles.lottieMed}
@@ -523,7 +523,7 @@ export default function OnboardingSwiper() {
           image: (
             <View style={{ marginTop: 60 }}>
               <LottieView
-                source={require('../../assets/animation/Loading 40 _ Paperplane.json')}
+                source={require('../../assets/animation/Paperplane.json')}
                 autoPlay
                 loop
                 style={styles.lottieMed}

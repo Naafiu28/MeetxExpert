@@ -1,7 +1,7 @@
 import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'react-native';
-import AuthProvider2 from './lib/AuthProvid';
+import AuthProvider2 from './lib/AuthProvider';
 import { NotificationProvider } from './lib/NotificationProvider';
 import { LanguageProvider } from './lib/LanguageContext';
 import { ThemeProvider, useAppTheme } from './lib/ThemeContext';

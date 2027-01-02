@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { supabase } from './superbase';
-import { useAuth } from './AuthProvid';
+import { supabase } from './supabase';
+import { useAuth } from './AuthProvider';
 
 type NotificationContextType = {
   unreadCount: number;

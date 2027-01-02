@@ -4,7 +4,7 @@ import { Text, Button, Avatar, useTheme, ActivityIndicator, Divider, Surface } f
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { supabase } from '../lib/superbase';
+import { supabase } from '../lib/supabase';
 
 export default function EventDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

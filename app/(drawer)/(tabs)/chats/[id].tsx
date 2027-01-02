@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import { Appbar, ActivityIndicator, IconButton, Text, Avatar, Menu, Divider } from 'react-native-paper';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { supabase } from '../../../lib/superbase';
-import { useAuth } from '../../../lib/AuthProvid';
+import { supabase } from '../../../lib/supabase';
+import { useAuth } from '../../../lib/AuthProvider';
 import WriteReviewModal from '../../../../component/WritereviewModal';
 
 type Message = {

@@ -3,8 +3,8 @@ import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-nat
 import { Text, Button, Card, RadioButton, Icon, IconButton } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { supabase } from '../lib/superbase';
-import { useAuth } from '../lib/AuthProvid';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../lib/AuthProvider';
 
 // Shown while the real list loads from the database. add_coins() works from its own
 // copy, so nothing here can talk the server into a bigger top-up.

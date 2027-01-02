@@ -4,7 +4,7 @@ import { Appbar, Text, Avatar, Divider } from 'react-native-paper';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { supabase } from '../lib/superbase';
+import { supabase } from '../lib/supabase';
 
 export default function ReviewsListScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

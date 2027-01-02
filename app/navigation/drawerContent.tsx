@@ -4,7 +4,7 @@ import { DrawerContentScrollView, DrawerItem } from '@react-navigation/drawer';
 import { List, Switch, Divider, Text, useTheme } from 'react-native-paper';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { supabase } from '../lib/superbase';
+import { supabase } from '../lib/supabase';
 import { useAppTheme } from '../lib/ThemeContext';
 import { useLanguage } from '../lib/LanguageContext';
 

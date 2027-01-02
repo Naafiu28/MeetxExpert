@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { router, Stack } from 'expo-router';
-import { useAuth } from '../lib/AuthProvid';
+import { useAuth } from '../lib/AuthProvider';
 
 export default function AuthLayout() {
   const { session, loading, onboarded } = useAuth();

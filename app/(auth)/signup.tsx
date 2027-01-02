@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { TextInput, Button, Paragraph } from 'react-native-paper';
 import { router } from 'expo-router';
-import { supabase } from '../lib/superbase';
+import { supabase } from '../lib/supabase';
 
 const logo = require('../../assets/images/meetexpertlogo.png');
 

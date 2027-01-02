@@ -13,7 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { supabase } from './lib/superbase';
+import { supabase } from './lib/supabase';
 
 export default function VerificationScreen() {
   const router = useRouter();

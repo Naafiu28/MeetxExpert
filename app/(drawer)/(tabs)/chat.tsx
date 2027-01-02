@@ -20,8 +20,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useNavigation } from 'expo-router';
 import { DrawerActions } from '@react-navigation/native';
-import { supabase } from '../../lib/superbase';
-import { useAuth } from '../../lib/AuthProvid';
+import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../lib/AuthProvider';
 import { useNotifications } from '../../lib/NotificationProvider';
 import { useLanguage } from '../../lib/LanguageContext';
 import WalletChip from '../../../component/Walletchip';

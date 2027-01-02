@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect } from 'expo-router';
-import { useAuth } from './lib/AuthProvid';
+import { useAuth } from './lib/AuthProvider';
 
 export default function Index() {
   const { session, loading, onboarded } = useAuth();

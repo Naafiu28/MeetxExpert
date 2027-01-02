@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import { Text, Button } from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
-import { supabase } from '../app/lib/superbase';
-import { useAuth } from '../app/lib/AuthProvid';
+import { supabase } from '../app/lib/supabase';
+import { useAuth } from '../app/lib/AuthProvider';
 
 interface WriteReviewModalProps {
   visible: boolean;

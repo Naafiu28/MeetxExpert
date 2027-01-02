@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Icon } from 'react-native-paper';
 import { router } from 'expo-router';
-import { useAuth } from '../app/lib/AuthProvid';
-import { supabase } from '../app/lib/superbase';
+import { useAuth } from '../app/lib/AuthProvider';
+import { supabase } from '../app/lib/supabase';
 
 export default function WalletChip() {
   const { session } = useAuth();

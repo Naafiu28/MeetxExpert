@@ -22,9 +22,9 @@ import {
 import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { supabase } from '../../lib/superbase';
+import { supabase } from '../../lib/supabase';
 import WalletChip from '../../../component/Walletchip';
-import { useAuth } from '../../lib/AuthProvid';
+import { useAuth } from '../../lib/AuthProvider';
 import { useNotifications } from '../../lib/NotificationProvider';
 import { useLanguage } from '../../lib/LanguageContext';
 

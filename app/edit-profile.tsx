@@ -10,8 +10,8 @@ import {
 import { TextInput, Button, ActivityIndicator, useTheme, Text, Appbar } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { supabase } from './lib/superbase';
-import { useAuth } from './lib/AuthProvid';
+import { supabase } from './lib/supabase';
+import { useAuth } from './lib/AuthProvider';
 
 export default function EditProfileScreen() {
   const router = useRouter();

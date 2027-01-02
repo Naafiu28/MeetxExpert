@@ -39,3 +39,7 @@ Thumbs.db
 # generated native folders
 /ios
 /android
+
+# python test cache
+__pycache__/
+.pytest_cache/

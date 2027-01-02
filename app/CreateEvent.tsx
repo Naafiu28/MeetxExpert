@@ -24,7 +24,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { supabase } from './lib/superbase';
+import { supabase } from './lib/supabase';
 
 const DURATION_OPTIONS = [
   { label: '30m', value: 30 },
